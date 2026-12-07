@@ -46,13 +46,13 @@ These are market throughput, not promises, and they move with activity. Watch yo
 
 ## Warnings and running out
 
-1. **At 80% and at 95%** of your allowance, the server sends a [`credits` frame](/websocket/protocol#credits) on each open connection, and we email the account owner.
-2. **At zero**, the server closes your connections with close code **`4402`**, reason `credits exhausted`.
+1. **At 80% and at 95%** of your allowance, the server sends a [`credits` frame](/websocket/protocol#credits) on each open connection, and we email the account owner. A last `credits` frame goes out at 100%.
+2. **When credits run out**, the server closes your connections with close code **`4402`**, reason `credits exhausted; upgrade or buy credits: <topUpUrl>`, within about a minute.
 3. **Until the reset or an upgrade**, new connections are refused: header clients get **HTTP `402`** on the upgrade, browser clients a close with **`4402`** — see [when the handshake is refused](/websocket/overview#when-the-handshake-is-refused).
 
-An upgrade takes effect within about two minutes. The meter lags real delivery by up to a couple of minutes, so a connection can run slightly past zero before it is closed; that small overrun comes out of next month's allowance.
+An upgrade takes effect within about two minutes. The meter lags real delivery slightly, so there is a small overdraft: a connection can run a little past zero before it is closed, and `pctUsed` on the last `credits` frame can read above 1. That overrun comes out of next month's allowance.
 
-`l4Book` has one extra check: if your remaining balance cannot cover the book's snapshot, the subscribe is refused with `{"channel":"error","data":"insufficient credits"}` rather than starting a snapshot you cannot finish. The connection stays open and your other subscriptions keep streaming.
+`l4Book` has one extra check: if your remaining balance is below the book's estimated snapshot — **30 credits** on `BTC`, **15** on `HYPE`, **11** on `ETH`, **5** on any other coin — the subscribe is refused with `{"channel":"error","data":"insufficient credits"}` rather than starting a snapshot you cannot finish. The connection stays open and your other subscriptions keep streaming.
 
 ### Handling `4402` in your client
 
@@ -110,8 +110,8 @@ The [`connected` frame](/websocket/overview#the-first-frame) reports what **your
 
 | Limit | How it shows up |
 |---|---|
-| Credits at 80% / 95% | A [`credits` frame](/websocket/protocol#credits) on each open connection, and an email. Nothing is closed. |
-| Credits at zero | Open connections close with `4402` `credits exhausted`. New upgrades are refused: `HTTP 402` for header clients, close code `4402` for browser clients, until the reset or an upgrade. Do not reconnect in a loop. |
+| Credits at 80% / 95% / 100% | A [`credits` frame](/websocket/protocol#credits) on each open connection, and an email at 80% and 95%. Nothing is closed by the frame. |
+| Credits run out | Open connections close with `4402`, reason `credits exhausted; upgrade or buy credits: <topUpUrl>`. New upgrades are refused: `HTTP 402` for header clients, close code `4402` for browser clients, until the reset or an upgrade. Do not reconnect in a loop. |
 | Not enough credits for an `l4Book` snapshot | `{"channel":"error","data":"insufficient credits"}` on the open socket. Nothing is subscribed; the connection stays up. |
 | Connection cap | The upgrade is refused: `HTTP 429` for header clients, close code `4429` for browser clients. No `Retry-After`; a connection that died silently frees its slot within about 40 seconds. |
 | Subscription cap | `{"channel":"error","data":"too many subscriptions"}` on the open socket. Unsubscribe one and the slot frees immediately. |
