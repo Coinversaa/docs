@@ -36,15 +36,17 @@ Free has no monthly bucket — its ceiling is the daily cap.
 
 Rate-limit behavior, header semantics, and error response shapes are documented in [Authentication](/authentication).
 
-These are **REST** limits. The [WebSocket](/websocket/overview) is metered on capacity instead — connections **per account** (shared across keys), subscriptions per connection, and fair-use bandwidth — and never draws down the request counts above:
+These are **REST** limits. The [WebSocket](/websocket/overview) is metered in **data credits** instead — 1 credit = 1 MB delivered, with a monthly allowance per plan — plus connections **per account** (shared across keys) and subscriptions per connection. It never draws down the request counts above, and every plan gets every feed:
 
-| Tier | Websocket connections (per account) | Subscriptions per connection | Feeds | Fair-use bandwidth / mo |
-|------|---:|---:|---|---:|
-| Free       | 1 | 2   | `tradesByCoin`, `tradesByUser`, `candle`, `twapSliceFillsByUser`, `bbo`, `allMids` | 5 GB |
-| Starter    | 1 | 25  | Free's feeds plus `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers`, `l2Book` | 50 GB |
-| Agent      | 2 | 50  | Starter's feeds plus `liquidations`, `liquidationsByUser`, `liquidationsByUsers` | 100 GB |
-| Pro        | 5 | 100 | all 24, incl. `l4Book`, leverage changes, [TWAP orders and statuses](/websocket/feeds#twap-statuses), the [derived quote feeds](/websocket/feeds#derived-order-book-quotes) and the [multi-wallet variants](/websocket/feeds#multi-wallet-subscriptions) | 250 GB |
-| Enterprise | custom overrides | custom overrides | all 24 | 250 GB |
+| Tier | Websocket credits / month | Websocket connections (per account) | Subscriptions per connection | Feeds |
+|------|---:|---:|---:|---|
+| Free       | 500 (0.5 GB) | 1 | 2   | all 24 |
+| Starter    | 10,000 (10 GB) | 1 | 25  | all 24 |
+| Agent      | 25,000 (25 GB) | 2 | 50  | all 24 |
+| Pro        | 100,000 (100 GB) | 5 | 100 | all 24 |
+| Enterprise | custom | custom | custom | all 24 |
+
+Credits are enforced on Free and trial accounts today; trials get Starter's credits, pro-rated. Paid subscriptions that started before credits keep their current websocket terms (feeds by plan, fair-use bandwidth) for now — see [plans that predate credits](/websocket/limits#plans-that-predate-credits).
 
 Enterprise websocket numbers are per-account overrides reported in the `connected` frame — see [WebSocket plan limits](/websocket/limits).
 

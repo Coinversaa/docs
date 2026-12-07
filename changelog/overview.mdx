@@ -3,6 +3,19 @@ title: "Changelog"
 description: "Product updates and releases for Coinversa Pulse."
 ---
 
+<Update label="December 7, 2026" tags={["WebSocket", "Pricing"]}>
+
+## WebSocket: every feed on every plan, metered in data credits
+
+- **Every plan now gets the websocket and all 24 feeds** — including the [`l4Book` order book](/websocket/order-book), [liquidations](/websocket/feeds#liquidations) and the `trades` firehose on Free. Your plan sets how much data you can stream, not which feeds you can open.
+- **Usage is metered in credits: 1 credit = 1 MB** of data delivered. Monthly allowances: Free 500 (0.5 GB), Starter 10,000 (10 GB), Agent 25,000 (25 GB), Pro 100,000 (100 GB), Enterprise by contract. Trials get Starter's allowance, pro-rated. Credits reset on the 1st of each month (UTC) ([Plan limits and credits](/websocket/limits)).
+- **New on the wire:** the `connected` frame carries your `credits` balance; a [`credits` frame](/websocket/protocol#credits) warns at 80% and 95% (with an email); at zero the server closes with **`4402` `credits exhausted`** (HTTP `402` for header clients) until the reset or an upgrade. `l4Book` answers `insufficient credits` when your balance cannot cover its snapshot. Treat `4402` as terminal — don't reconnect in a loop.
+- **Who it applies to:** Free and trial accounts today. Paid subscriptions that started before this change keep their current websocket terms until we notify you ([details](/websocket/limits#plans-that-predate-credits)).
+
+Credit packs, to buy more data without changing plan, are coming.
+
+</Update>
+
 <Update label="November 20, 2026" tags={["Webhooks", "MCP", "HIP-4"]}>
 
 ## Webhooks: two new types

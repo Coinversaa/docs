@@ -15,7 +15,7 @@ description: "The l4Book websocket feed — Hyperliquid's full L4 order book for
 
 ## Who gets it
 
-`l4Book` is included on **Pro and above**. Below that, a subscribe answers `feed not in tier` on the `error` channel. The [`connected` frame](/websocket/overview#the-first-frame) lists `l4Book` in `limits.feeds` when your account may subscribe — read that rather than assuming from the plan table, since enterprise limits are resolved per account.
+`l4Book` is open on every credit-metered account — Free and trial today — and on Pro and above among [paid plans that predate credits](/websocket/limits#plans-that-predate-credits); below Pro on those plans, a subscribe answers `feed not in tier` on the `error` channel. It is also **the heaviest feed**: the `BTC` snapshot alone is about 30 MB, which is 30 [credits](/websocket/limits#how-big-each-feed-is), paid again on every subscribe. If your balance cannot cover the snapshot, the subscribe answers `insufficient credits` and nothing is subscribed. The [`connected` frame](/websocket/overview#the-first-frame) lists `l4Book` in `limits.feeds` when your account may subscribe — read that rather than assuming from the plan table, since enterprise limits are resolved per account.
 
 ```json
 ← {"channel":"connected","data":{"tier":"pro","limits":{"connections":5,"subscriptions":100,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser"]}}}
@@ -148,7 +148,7 @@ A book subscription that cannot be started, or cannot be kept, is **dropped** �
 
 The subscription is gone, it releases its slot under the per-connection cap, and the subscribe ack you already received no longer stands. Any snapshot already sent for it should be **discarded**. An `unsubscribe` while the snapshot is in flight is honoured silently.
 
-The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro, `missing argument coin`, and `too many subscriptions` when the connection is at its cap.
+The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro on a plan that predates credits, `insufficient credits` when your balance cannot cover the snapshot, `missing argument coin`, and `too many subscriptions` when the connection is at its cap.
 
 ## What it is not
 
