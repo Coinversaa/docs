@@ -53,7 +53,7 @@ These are market throughput, not promises, and they move with activity. Watch yo
 
 An upgrade takes effect within about two minutes. **On Free, streaming stops at exactly zero.** On paid plans the meter lags real delivery slightly, so there is a small buffer: a connection can run a little past zero before it is closed, and `pctUsed` on the last `credits` frame can read above 1. That overrun comes out of next month's allowance.
 
-`l4Book` has one extra check: if your remaining balance is below the book's estimated snapshot — **30 credits** on `BTC`, **15** on `HYPE`, **11** on `ETH`, **5** on any other coin — the subscribe is refused with `{"channel":"error","data":"insufficient credits"}` rather than starting a snapshot you cannot finish. The connection stays open and your other subscriptions keep streaming.
+`l4Book` has one extra check: if your remaining balance is below the book's estimated snapshot — **30 credits** on `BTC`, **15** on `HYPE`, **11** on `ETH`, **1** on any other coin — the subscribe is refused with `{"channel":"error","data":"insufficient credits"}` rather than starting a snapshot you cannot finish. The connection stays open and your other subscriptions keep streaming.
 
 ### Handling `4402` in your client
 
