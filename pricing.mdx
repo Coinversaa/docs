@@ -25,10 +25,10 @@ The websocket is metered separately, in **data credits** rather than requests �
 | Pro        | 100,000 (100 GB) | 5 | 100 | all 24 |
 | Enterprise | custom | custom | custom | all 24 |
 
-Trials get Starter's credits, pro-rated to the trial. Included credits reset on the 1st of each month (UTC) and do not roll over. You get a warning on the socket and by email at 80% and 95%; at zero, streaming stops until the reset or an upgrade. **Credit packs are coming**, so you can buy more data without changing plan.
+Trials get Starter's credits, pro-rated to the trial. Included credits reset on the 1st of each month (UTC) and do not roll over. You get a warning on the socket and by email at 80%, 95% and 100%; when credits run out, streaming stops until the reset or an upgrade. If your first paid subscription starts on or after the credits launch date, your first three paid months include **double** your plan's credits, while the subscription is uninterrupted. **Credit packs are coming**, so you can buy more data without changing plan.
 
 <Note>
-  Credits are enforced on **Free and trial** accounts today. Paid subscriptions that started before credits keep their current websocket terms — feeds by plan and a fair-use bandwidth allowance — until we notify you; see [plans that predate credits](/websocket/limits#plans-that-predate-credits).
+  Credits apply to **Free** and **trial** accounts and to paid subscriptions started on or after the credits launch date. Paid subscriptions that started before the credits launch date keep their current websocket terms — feeds by plan and a fair-use bandwidth allowance — until we notify you; see [plans that predate credits](/websocket/limits#plans-that-predate-credits).
 </Note>
 
 Details in [WebSocket plan limits and credits](/websocket/limits).
@@ -123,7 +123,7 @@ Each subscription names one wallet or one market and delivers to one URL; disabl
     The **websocket connection cap is also per account**, shared across every key you own — five Pro connections are five in total, however many keys hold them. See [WebSocket plan limits](/websocket/limits).
   </Accordion>
   <Accordion title="What uses websocket credits, and what happens when they run out?">
-    Every data frame delivered to your connections, by its uncompressed payload size — 1 credit per MB. The `l4Book` order book is the heaviest feed (about 30 MB for one `BTC` snapshot); per-coin trades and candles are light. At 80% and 95% you get a `credits` message on the socket and an email; at zero the server closes your connections with close code `4402` and refuses new ones until the 1st of the month (UTC) or an upgrade. Watch your balance on the [Usage page](https://developers.coinversa.ai/usage). See [WebSocket plan limits and credits](/websocket/limits).
+    Every data frame delivered to your connections, by its uncompressed payload size — 1 credit per MB. The `l4Book` order book is the heaviest feed (about 30 MB for one `BTC` snapshot); per-coin trades and candles are light. At 80%, 95% and 100% you get a `credits` message on the socket and an email; when credits run out the server closes your connections with close code `4402` and refuses new ones until the 1st of the month (UTC) or an upgrade. Watch your balance on the [Usage page](https://developers.coinversa.ai/usage). See [WebSocket plan limits and credits](/websocket/limits).
   </Accordion>
   <Accordion title="Do MCP and direct API calls share the same limit?">
     Yes. The MCP server forwards your key to the API, so both paths consume the same quota.

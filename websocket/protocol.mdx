@@ -102,7 +102,7 @@ The server tells you how much data you have left in two places, both counted in 
 **At connect**, the [`connected` frame](/websocket/overview#the-first-frame) of a credit-metered account carries `credits`:
 
 ```json
-← {"channel":"connected","data":{"tier":"free","limits":{…},"credits":{"enforced":true,"remaining":412.37,"allowance":500,"periodEnd":"2027-01-01T00:00:00Z","topUpUrl":"https://developers.coinversa.ai/billing"}}}
+← {"channel":"connected","data":{"tier":"free","limits":{…},"credits":{"enforced":true,"remaining":412.37,"allowance":500,"periodEnd":"2027-01-01T00:00:00Z","topUpUrl":"https://developers.coinversa.ai/billing?choose=1"}}}
 ```
 
 | Field | Meaning |
@@ -113,12 +113,12 @@ The server tells you how much data you have left in two places, both counted in 
 | `periodEnd` | When included credits reset — the 1st of next month, 00:00 UTC. May be absent. |
 | `topUpUrl` | Where to upgrade. May be absent. |
 
-`credits` is present **only on credit-metered accounts** — Free and trial today. On [paid plans that predate credits](/websocket/limits#plans-that-predate-credits) the `connected` frame has no `credits` key and is unchanged; their usage is metered on the Usage page but never closes a connection. Test for the key, not for `enforced`.
+`credits` is present **only on credit-metered accounts** — Free, trial, and paid subscriptions started on or after the credits launch date. On [paid plans that predate credits](/websocket/limits#plans-that-predate-credits) the `connected` frame has no `credits` key and is unchanged; their usage is metered on the Usage page but never closes a connection. Test for the key, not for `enforced`.
 
 **At 80%, 95% and 100% used**, the server sends one `credits` frame on each open connection:
 
 ```json
-← {"channel":"credits","data":{"remaining":95.5,"allowance":500,"pctUsed":0.809,"threshold":0.8,"periodEnd":"2027-01-01T00:00:00Z","topUpUrl":"https://developers.coinversa.ai/billing"}}
+← {"channel":"credits","data":{"remaining":95.5,"allowance":500,"pctUsed":0.809,"threshold":0.8,"periodEnd":"2027-01-01T00:00:00Z","topUpUrl":"https://developers.coinversa.ai/billing?choose=1"}}
 ```
 
 `threshold` is the line just crossed — `0.8`, `0.95` or `1`. `pctUsed` is the fraction actually used, to three decimal places, so it is usually a little past the threshold and can be **above 1** just before the connection is closed. If usage jumps past several thresholds at once, only one frame goes out, for the highest. `periodEnd` and `topUpUrl` may be absent. The frame is a warning only — nothing is closed by it and every subscription keeps streaming. It carries no `seq` and is not a data frame, so keep it out of your sequence tracking.
@@ -241,4 +241,4 @@ A book subscription that starts and then fails — an unknown coin, a snapshot t
 
 Close the socket from your side with a normal closure (`1000`); the connection is returned to your account's pool at once. A silent disconnect — a laptop lid, a dropped network — holds its slot until keepalive notices, roughly 40 seconds, which is why a fast reconnect after a crash can meet a `429` briefly.
 
-The server closes an open connection with **`4402`** when your account runs out of [credits](/websocket/limits#warnings-and-running-out), within about a minute of the balance crossing the line. The reason is `credits exhausted; upgrade or buy credits: <topUpUrl>` — or `credits exhausted; upgrade or buy credits` with no URL; a long URL may be shortened to its origin to fit the close frame's 123-byte limit. Match on the code, or on the `credits exhausted` prefix, never on the whole string. This close code is a public wire contract, like `4401`, `4429` and `4503`. Reconnecting is refused the same way — HTTP `402` on the upgrade, or `4402` again for a browser client — until included credits reset on the 1st of the month (UTC) or you upgrade. **Do not reconnect in a loop on `4402`**: stop and alert a human, or wait for the `periodEnd` you were given.
+The server closes an open connection with **`4402`** when your account runs out of [credits](/websocket/limits#warnings-and-running-out), within about a minute of the balance crossing the line. The reason is `credits exhausted; upgrade: <topUpUrl>` — or `credits exhausted; upgrade` with no URL; a long URL may be shortened to its origin to fit the close frame's 123-byte limit. Match on the code, or on the `credits exhausted` prefix, never on the whole string. This close code is a public wire contract, like `4401`, `4429` and `4503`. Reconnecting is refused the same way — HTTP `402` on the upgrade, or `4402` again for a browser client — until included credits reset on the 1st of the month (UTC) or you upgrade. **Do not reconnect in a loop on `4402`**: stop and alert a human, or wait for the `periodEnd` you were given.
