@@ -1,57 +1,122 @@
 ---
-title: "WebSocket plan limits"
-description: "Websocket capacity by plan — concurrent connections per account, subscriptions per connection, which of the twenty-four feeds each tier includes, multi-wallet lists against the subscription cap, fair-use bandwidth — and how the connection cap is shared across your API keys."
+title: "WebSocket plan limits and credits"
+description: "Websocket data credits (1 credit = 1 MB delivered) — monthly allowances by plan, the 80%, 95% and 100% warnings, the 4402 close when credits run out, the new-subscriber bonus, feed sizes, the Usage page — plus connections per account, subscriptions per connection, and the terms paid plans that predate credits keep."
 ---
 
-Websocket access is **capacity-based**: you are limited by how many connections and concurrent subscriptions your plan allows and by a fair-use bandwidth allowance, never by how many messages you receive. Streaming does not draw down your REST request quota, and REST rate limits say nothing about it — REST requests and streaming capacity are measured separately.
+Every plan gets the websocket and **every feed**. What you pay for is **data**: streaming is metered in **credits**, and **1 credit = 1 MB** (10⁶ bytes) of data delivered to you. Each plan includes a monthly allowance; when it runs out, streaming stops until the 1st of the month or until you upgrade. Streaming never draws down your REST request quota, and REST rate limits say nothing about the websocket — the two are measured separately.
 
-## By plan
+<Note>
+  **Who is on credits.** **Free** and **trial** accounts (including trials started with a card on file), and any account whose **first paid subscription starts on or after the credits launch date**. Paid subscriptions that started before the credits launch date keep their current websocket terms — see [plans that predate credits](#plans-that-predate-credits) — until we notify you of a change. Their usage is still metered and shown on the [Usage page](https://developers.coinversa.ai/usage), so you can see where you would stand.
+</Note>
 
-| Plan | Connections per account | Subscriptions per connection | Feeds | Fair-use bandwidth per month |
-|---|---:|---:|---|---:|
-| Free | 1 | 2 | `tradesByCoin`, `tradesByUser`, `candle`, `twapSliceFillsByUser`, `bbo`, `allMids` | 5 GB |
-| Starter | 1 | 25 | Free's feeds plus `trades` (the firehose), `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` | 50 GB |
-| Agent | 2 | 50 | Starter's feeds plus [liquidations](/websocket/feeds#liquidations): `liquidations`, `liquidationsByUser` and `liquidationsByUsers` | 100 GB |
-| Pro | 5 | 100 | All 24: Agent's feeds plus `l4Book` ([order book](/websocket/order-book)), [leverage changes](/websocket/feeds#leverage-and-margin), [TWAP orders](/websocket/feeds#twap-orders) and [TWAP statuses](/websocket/feeds#twap-statuses), with their single-wallet and [list variants](/websocket/feeds#multi-wallet-subscriptions) | 250 GB |
-| Enterprise | custom | custom | all 24 | 250 GB |
+## Credits by plan
 
-Keep these capacity scopes distinct:
+| Plan | Credits included per month | About |
+|---|---:|---:|
+| Free | 500 | 0.5 GB |
+| Starter | 10,000 | 10 GB |
+| Agent | 25,000 | 25 GB |
+| Pro | 100,000 | 100 GB |
+| Enterprise | custom | by contract |
 
-- **The connection cap is per account, shared across every key.** Five Pro connections are five in total, however many keys you spread them over. An indexer on one key, a staging box on another and a tab left open on a third are three of them. REST request quotas are also [shared across account keys](/pricing#faq), but are separate from WebSocket capacity.
+- **Trials** get Starter's allowance, pro-rated to the length of the trial.
+- **Included credits reset on the 1st of each month at 00:00 UTC.** Unused credits do not roll over.
+- **Welcome bonus for new paid subscribers.** If your first paid subscription starts on or after the credits launch date, your first **three paid months** include **double** your plan's credits — 20,000 a month on Starter, for example. The bonus lasts only while the subscription is uninterrupted: if it lapses or is cancelled, the bonus ends for good. Subscriptions that predate credits do not get it.
+- **Credit packs are coming**, so heavy users can buy more data without changing plan. They are not on sale yet. Purchased credits will expire 12 months after purchase.
+
+## What counts
+
+A credit is spent on the **payload bytes of every data frame written to your connections** — the uncompressed JSON message, the same number the Usage page has always shown. Frame headers, TLS, pings and control frames are not counted, and nor are acks and error frames. If we turn on compression later, your credit use does not change; only our bandwidth does.
+
+An order-book **snapshot is a data frame**, so it is counted too. So is the [TWAP status snapshot](/websocket/feeds#the-snapshot-on-subscribe).
+
+The meter runs **per account**: every key and every connection on the account draws from one balance.
+
+## How big each feed is
+
+Credit use is a property of the market, not of your client — a busy coin sends more than a quiet one. Rough sizes from production:
+
+| Feed | Roughly | Notes |
+|---|---|---|
+| `l4Book` | **Heavy.** About 30 MB for the snapshot on `BTC` (about 15 MB on `HYPE`, 11 MB on `ETH`, about 5 KB for the median coin), then one diff per block | The heaviest feed by far. Every subscribe pays the snapshot again — and resubscribing on every reconnect is the [correct behaviour](/websocket/order-book#the-client-rule). One `BTC` snapshot is 30 credits; Free's whole month is 500. |
+| `trades` (the firehose) | **Heavy.** About 60–170 GB a month | Every fill on every market. More than any plan's monthly allowance in a busy month — a full-time indexer on the firehose is an [Enterprise](mailto:chat@coinversa.ai) conversation. Prefer `tradesByCoin` or a wallet list if you only need part of it. |
+| `tradesByCoin` | About 2–5 GB a month on `BTC`; much less on a quiet coin | Fills for one market. |
+| `tradesByUser`, `…ByUsers`, `candle`, `bbo` | **Light** for most uses | Filtered or small frames: you receive data only when a matching wallet trades, or one small object per update. |
+
+These are market throughput, not promises, and they move with activity. Watch your own numbers on the Usage page.
+
+## Warnings and running out
+
+1. **At 80%, 95% and 100%** of your allowance, the server sends a [`credits` frame](/websocket/protocol#credits) on each open connection, and we email the account owner.
+2. **When credits run out**, the server closes your connections with close code **`4402`**, reason `credits exhausted; upgrade: <topUpUrl>`, within about a minute.
+3. **Until the reset or an upgrade**, new connections are refused: header clients get **HTTP `402`** on the upgrade, browser clients a close with **`4402`** — see [when the handshake is refused](/websocket/overview#when-the-handshake-is-refused).
+
+An upgrade takes effect within about two minutes. **On Free, streaming stops at exactly zero.** On paid plans the meter lags real delivery slightly, so there is a small buffer: a connection can run a little past zero before it is closed, and `pctUsed` on the last `credits` frame can read above 1. That overrun comes out of next month's allowance.
+
+`l4Book` has one extra check: if your remaining balance is below the book's estimated snapshot — **30 credits** on `BTC`, **15** on `HYPE`, **11** on `ETH`, **1** on any other coin — the subscribe is refused with `{"channel":"error","data":"insufficient credits"}` rather than starting a snapshot you cannot finish. The connection stays open and your other subscriptions keep streaming.
+
+### Handling `4402` in your client
+
+`4402` is **not a network fault**. Reconnecting will be refused the same way until the reset or an upgrade, so:
+
+- **Do not reconnect in a loop.** Treat `4402` (and HTTP `402` on the upgrade) as terminal — stop, log it, alert a human.
+- **Act on the warnings instead.** On a `credits` frame, drop what you do not need — usually an `l4Book` subscription or the `trades` firehose — before the balance runs out.
+- **Read `periodEnd`** from the `connected` or `credits` frame if you want to resume automatically after the reset.
+
+## Watching your usage
+
+The portal's [Usage page](https://developers.coinversa.ai/usage) shows credits used and remaining this month against your allowance and when they reset, plus connections and subscriptions open right now against your caps — a snapshot the connection manager reports once a minute; if no snapshot has arrived for two minutes the meters are hidden rather than guessed — frames delivered, and connections opened over the period. "Connections opened" counts every successful connect, reconnects included; it is not how many are open.
+
+On the socket, the [`connected` frame](/websocket/overview#the-first-frame) carries your balance at connect time.
+
+## Connections and subscriptions
+
+Alongside credits, the server caps how many connections and subscriptions you hold at once:
+
+| Plan | Connections per account | Subscriptions per connection |
+|---|---:|---:|
+| Free | 1 | 2 |
+| Starter | 1 | 25 |
+| Agent | 2 | 50 |
+| Pro | 5 | 100 |
+| Enterprise | custom | custom |
+
+Keep these scopes distinct:
+
+- **The connection cap is per account, shared across every key.** Five Pro connections are five in total, however many keys you spread them over. An indexer on one key, a staging box on another and a tab left open on a third are three of them. REST request quotas are also [shared across account keys](/pricing#faq), but are separate from websocket capacity.
 - **The subscription cap is per connection.** Each socket may hold that many distinct subscriptions; opening another connection (within the cap) gets you another set.
 - **A multi-wallet list is one subscription.** A [`…ByUsers` subscription](/websocket/feeds#multi-wallet-subscriptions) carrying 1,000 wallets spends **one** slot, not 1,000. The 1,000-wallet ceiling is the same on every plan; what differs between plans is how many such lists you may hold at once.
+- **`l4Book` subscriptions count against the subscription cap like any other** — there is no separate book-only limit. Going over is refused with `too many subscriptions`. Unsubscribing frees the slot immediately, and so does a book subscription that the server [drops](/websocket/order-book#when-a-book-subscription-is-dropped).
 
-And one cap is specific to the order book:
+## Plans that predate credits
 
-- **`l4Book` subscriptions count against the subscription cap above like any other** — there is no separate book-only limit. Going over is refused with `too many subscriptions`. Unsubscribing frees the slot immediately, and so does a book subscription that the server [drops](/websocket/order-book#when-a-book-subscription-is-dropped).
+Paid subscriptions that started before the credits launch date keep their current websocket terms for now. We will notify you before that changes. Until then, these accounts are metered and shown credits on the Usage page but are never closed for running out, and their feeds and bandwidth work as before:
 
-A Pro trial account has Pro's websocket limits for the length of the trial.
+| Plan | Feeds | Fair-use bandwidth per month |
+|---|---|---:|
+| Starter | `tradesByCoin`, `tradesByUser`, `candle`, `twapSliceFillsByUser`, `bbo`, `allMids`, plus `trades` (the firehose), `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` | 50 GB |
+| Agent | Starter's feeds plus [liquidations](/websocket/feeds#liquidations): `liquidations`, `liquidationsByUser` and `liquidationsByUsers` | 100 GB |
+| Pro | All 24: Agent's feeds plus `l4Book` ([order book](/websocket/order-book)), [leverage changes](/websocket/feeds#leverage-and-margin), [TWAP orders](/websocket/feeds#twap-orders) and [TWAP statuses](/websocket/feeds#twap-statuses), with their single-wallet and [list variants](/websocket/feeds#multi-wallet-subscriptions) | 250 GB |
+| Enterprise | All 24 | as agreed |
+
+Fair-use bandwidth is a **soft cap**: nothing is cut off at the line. A feed outside one of these plans answers `{"channel":"error","data":"feed not in tier"}` on the open socket.
 
 ## Resolved limits, not the table
 
 Limits are resolved per account: every key on the account connects with the highest plan held by any of its active, entitled keys (with enterprise overrides applied). A Free key on an account that also has an entitled Pro key connects with Pro limits. Revoked and suspended keys cannot connect and do not count toward the account's plan.
 
-The [`connected` frame](/websocket/overview#the-first-frame) reports what **your account** may do, with enterprise overrides already applied. Enterprise numbers are negotiated per account and can sit above or below the Pro row, so read the frame rather than this table when it matters. The same resolved numbers back the meters on the portal's [Usage page](https://developers.coinversa.ai/usage).
-
-## Fair use
-
-Bandwidth is measured as the payload bytes of data frames written to your connections, rolled up per hour, and shown against your allowance on the [Usage page](https://developers.coinversa.ai/usage). It is a **soft cap**: nothing is cut off at the line, and the counts are at-least-once analytics rather than a billing record. The firehose is where it goes — roughly a hundred and thirty fills a second across every market — so an indexer left running on `trades` is the case the allowance exists for.
-
-An order-book snapshot is a data frame written to your connection, so **its bytes count too**: about 30 MB for every subscribe to `l4Book` on `BTC` (about 15 MB on `HYPE`, 11 MB on `ETH`, and about 5 KB for the median coin), then the per-block diffs. A client that resubscribes on every reconnect — which is the [correct behaviour](/websocket/order-book#the-client-rule) — pays the snapshot again each time. The [TWAP status snapshot](/websocket/feeds#the-snapshot-on-subscribe) is a data frame on the same terms, though it carries one entry per live TWAP rather than a whole book.
+The [`connected` frame](/websocket/overview#the-first-frame) reports what **your account** may do — its caps, its feeds and its credit balance — with enterprise overrides already applied. Enterprise numbers are negotiated per account and can sit above or below the Pro row, so read the frame rather than this table when it matters. The same resolved numbers back the meters on the portal's [Usage page](https://developers.coinversa.ai/usage).
 
 ## When you hit a limit
 
 | Limit | How it shows up |
 |---|---|
+| Credits at 80% / 95% / 100% | A [`credits` frame](/websocket/protocol#credits) on each open connection, and an email. Nothing is closed by the frame. |
+| Credits run out | Open connections close with `4402`, reason `credits exhausted; upgrade: <topUpUrl>`. New upgrades are refused: `HTTP 402` for header clients, close code `4402` for browser clients, until the reset or an upgrade. Do not reconnect in a loop. |
+| Not enough credits for an `l4Book` snapshot | `{"channel":"error","data":"insufficient credits"}` on the open socket. Nothing is subscribed; the connection stays up. |
 | Connection cap | The upgrade is refused: `HTTP 429` for header clients, close code `4429` for browser clients. No `Retry-After`; a connection that died silently frees its slot within about 40 seconds. |
 | Subscription cap | `{"channel":"error","data":"too many subscriptions"}` on the open socket. Unsubscribe one and the slot frees immediately. |
-| Order-book cap | None of its own: `l4Book` subscriptions spend slots from the general per-connection cap. |
-| Feed not in plan | `{"channel":"error","data":"feed not in tier"}` on the open socket — `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` below Starter, `liquidations`, `liquidationsByUser` and `liquidationsByUsers` below Agent, and `l4Book`, `leverageUpdates`, `leverageUpdatesByUser`, `leverageUpdatesByUsers`, `twapOrders`, `twapOrdersByUser`, `twapOrdersByUsers`, `twapStatuses` and `twapStatusesByUser` below Pro. |
+| Feed not in plan | `{"channel":"error","data":"feed not in tier"}` on the open socket — only on [plans that predate credits](#plans-that-predate-credits). |
 | Wallets in one list | `{"channel":"error","data":"too many values for argument users"}` — over 1,000 distinct wallets on one `…ByUsers` subscription. Nothing is subscribed. Duplicates are removed before the count. |
-| Fair-use bandwidth | Nothing on the wire. The Usage page shows consumption against the allowance. |
 
 See the [wire protocol](/websocket/protocol#errors-on-an-open-socket) for the full error list and the [overview](/websocket/overview#when-the-handshake-is-refused) for refusals.
-
-## Watching your usage
-
-The portal's [Usage page](https://developers.coinversa.ai/usage) shows connections and subscriptions open right now against your caps — a snapshot the connection manager reports once a minute, so normally under a minute old; if no snapshot has arrived for two minutes the meters are hidden rather than guessed — plus bytes delivered against fair use, frames delivered, and connections opened over the period. "Connections opened" counts every successful connect, reconnects included; it is not how many are open.
