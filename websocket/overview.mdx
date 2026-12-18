@@ -3,7 +3,7 @@ title: "WebSocket API"
 description: "Stream every Hyperliquid fill in real time over wss://ws.coinversa.ai — authenticate with your API key on the upgrade, subscribe to a coin, a wallet, a list of up to 1,000 wallets, or the firehose, and read fills as they land."
 ---
 
-Coinversa streams **every fill on Hyperliquid** — native perps, the builder dexes, spot — over one websocket at block cadence, with the wallet attached to each fill and `closedPnl`, `dir` and `startPosition` already on it. Frame shapes mirror Hyperliquid's own websocket API, so existing Hyperliquid client code is familiar. Twenty-four feeds are live today, five of them [multi-wallet lists](/websocket/feeds#multi-wallet-subscriptions) that follow up to 1,000 addresses on a single subscription, and three of them [derived quote feeds](/websocket/feeds#derived-order-book-quotes) — best bid/offer, aggregated depth, and every native perp mid — two of which are on **every plan**. Live **OHLC candles** for any coin on any of 14 intervals are on [every plan](/websocket/feeds#candles). Agent accounts and above can stream [every liquidation](/websocket/feeds#liquidations) as it happens. Pro accounts can also stream the **full L4 order book** of any coin — every resting order with its wallet, as one snapshot followed by per-block diffs — through the [`l4Book` feed](/websocket/order-book), plus [every accepted leverage and isolated-margin change](/websocket/feeds#leverage-and-margin), and the node's own [TWAP state machine](/websocket/feeds#twap-statuses), which opens with a snapshot of the TWAPs running right now.
+Coinversa streams **every fill on Hyperliquid** — native perps, the builder dexes, spot — over one websocket at block cadence, with the wallet attached to each fill and `closedPnl`, `dir` and `startPosition` already on it. Frame shapes mirror Hyperliquid's own websocket API, so existing Hyperliquid client code is familiar. You can subscribe to [multi-wallet lists](/websocket/feeds#multi-wallet-subscriptions) that follow up to 1,000 addresses on a single subscription and [derived quote feeds](/websocket/feeds#derived-order-book-quotes) — best bid/offer, aggregated depth, and every native perp mid — two of which are on **every plan**. Live **OHLC candles** for any coin on any of 14 intervals are on [every plan](/websocket/feeds#candles). Agent accounts and above can stream [every liquidation](/websocket/feeds#liquidations) as it happens. Pro accounts can also stream the **full L4 order book** of any coin — every resting order with its wallet, as one snapshot followed by per-block diffs — through the [`l4Book` feed](/websocket/order-book), plus [every accepted leverage and isolated-margin change](/websocket/feeds#leverage-and-margin), and the node's own [TWAP state machine](/websocket/feeds#twap-statuses), which opens with a snapshot of the TWAPs running right now.
 
 It is the third way into the same data, beside the [REST API](/api-reference/introduction) and the [MCP server](/mcp/setup), and it uses the **same API key**. It is also a different protocol with its own rules: auth travels on the upgrade rather than in an `X-API-Key` header, refusals are HTTP statuses or close codes rather than problem details, and limits are **capacity** — connections and subscriptions — never per message. This section states those rules in full; the REST pages point here rather than repeating them.
 
@@ -45,8 +45,7 @@ The key goes out **with the upgrade request**, so the socket is already authenti
     connection: upgrade
     sec-websocket-accept: <derived from your Sec-WebSocket-Key>
 
-← {"channel":"connected","data":{"tier":"pro","limits":{"connections":5,
-    "subscriptions":100,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser"]}}}
+← {"channel":"connected","data":{"tier":"pro","limits":{"connections":20,"subscriptions":100,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser","twapStatusesByUsers","cohortBias","liquidationRisk","liquidationExposure","liquidationMap"]}}}
 ```
 
 Whichever input is present decides on its own. A bad `Authorization` header is refused even if a valid subprotocol rides beside it; the subprotocol is read only when the header is absent. The key is **never** accepted in the URL — `?token=`, `?apiKey=` and `?key=` are refused exactly like no key at all, and a key in a URL is a key in every access log between you and us.
@@ -57,19 +56,24 @@ A key shipped to other people's browsers is a key you have published. The subpro
 
 ## The first frame
 
+The example above shows paid Pro. During a Pro trial, the connection limit is 1 and the subscription limit is 10.
+
 The first frame on every live connection is `connected`, and its `limits` are what **this account** may do: how many connections it may hold in total, how many concurrent subscriptions per connection, and which feeds its tier includes. They are the account's **resolved** numbers — enterprise overrides already applied — so read them back rather than hard-coding your plan. The tier is fixed for the life of the socket; moving to another key or plan means reconnecting.
 
 ## When the handshake is refused
 
-A refused key is **fatal to the connection**: the upgrade never completes, no socket exists, and nothing you write in a message handler will run. This is a different code path from the `error` channel, and it is the one most clients get wrong.
+A refused connection receives no `connected` frame and takes no account slot. Handle upgrade failures and WebSocket closes separately from [in-band errors](/websocket/protocol#errors-on-an-open-socket).
 
 | Header clients see | Browser clients see | Meaning |
 |---|---|---|
 | `HTTP 401`, body `invalid or missing bearer token` | close code `4401` | No usable key: missing, malformed, unknown, revoked or suspended. Not retryable; fix the key. |
 | `HTTP 429`, body `too many connections` | close code `4429` | Your account already holds every connection its plan allows. Close one you own, or retry with backoff. |
 | `HTTP 503`, body `authentication unavailable` | close code `4503` | The entitlement lookup behind the handshake could not be reached. Nothing is wrong with your key; retry with backoff. |
+| close code `4402` | close code `4402` | The Free or trial streaming allowance is exhausted. Stop automatic reconnects and check [Usage](https://developers.coinversa.ai/usage). |
 
-A browser cannot read the status of a refused upgrade, so for a subprotocol client the handshake completes and the socket is closed at once with the verdict as a close code — the HTTP status plus 4000 — and the same reason text. **These close codes are a public wire contract**; match on them. A `1006` with no reason is the browser saying the handshake itself failed or the link dropped, and it will not say which.
+A browser cannot read the HTTP status of a refused upgrade. For a subprotocol client the handshake completes and the socket closes immediately with `4401`, `4429` or `4503` and the same reason text as the HTTP response. **These close codes are a public wire contract.** A browser may report `1006` without a reason if the handshake itself fails or the link drops.
+
+**Both authentication methods** receive a WebSocket close with `4402` before the first frame if no streaming data remains. An open connection can also close with `4402` before the next data frame would exceed your allowance. See [streaming limits](/websocket/limits#when-you-hit-a-limit).
 
 No `Retry-After` comes with a 429, and a connection that died silently can hold its slot until keepalive notices — roughly 40 seconds. Client libraries that hide the response surface a refused upgrade as close code `1002`, reason `Expected 101 status code`, with zero frames received; pick an API that hands you the status.
 

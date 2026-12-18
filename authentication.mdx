@@ -24,17 +24,19 @@ Never commit your key to a public repo, and never ship it in a page served to ot
 
 ## Tiers
 
-Your key's tier is set by your active subscription. Free is the default; paid tiers are managed in the [billing portal](https://developers.coinversa.ai/billing).
+Your active subscription or trial determines the limits available to your keys. Manage paid plans in the [billing portal](https://developers.coinversa.ai/billing).
 
 | Tier | Rate / min | Per day | Per month | Keys | Price |
 |------|-----------:|--------:|----------:|-----:|------:|
 | Free       | 30     | 1,000   | unlimited | 1   | $0           |
 | Starter    | 120    | 2,000   | 50,000    | 3   | $29 / mo     |
 | Agent      | 300    | 10,000  | 250,000   | 5   | $49 / mo     |
-| Pro        | 600    | No cap | 1,000,000   | 10  | $199 / mo    |
+| Paid Pro   | 600    | No cap | 1,000,000   | 10  | $199 / mo    |
 | Enterprise | 10,000+ | No cap | By agreement | By agreement | from $1,999 / mo |
 
-**Paid Pro** allows 600 requests per minute across your account. Individual routes can have lower limits. During the **Pro trial**, your two keys share 300 requests per minute, 20,000 per day and 500,000 per month. The default trial limit for per-wallet lookups is 200 distinct wallets per UTC day across REST and MCP. Your [portal](https://developers.coinversa.ai/usage) shows the limit for your account.
+**Pro trial** accounts share 300 requests per rolling minute, 20,000 per day and 500,000 per month across up to two keys. The default limit for per-wallet lookups is 200 distinct wallets per UTC day across REST and MCP. Repeat lookups use requests but no extra wallet slots. Check [Usage](https://developers.coinversa.ai/usage) for your account’s limits.
+
+**Paid Pro** includes 600 requests per minute and 1,000,000 per month with no daily cap. Individual routes can have lower limits.
 
 See [pricing](/pricing) for what each tier unlocks.
 
@@ -44,7 +46,7 @@ See [pricing](/pricing) for what each tier unlocks.
 
 ## Rate-limit headers
 
-Authenticated responses include these, 429s included:
+The API reports limits as it checks them. A request refused at an earlier check may omit later quota headers. Daily request quotas reset at midnight UTC. Use `X-RateLimit-Monthly-Reset` for the exact reset time of your current monthly allowance, including on annual plans.
 
 | Header | Meaning |
 |--------|---------|
@@ -146,7 +148,7 @@ All errors are JSON **problem details**: `title`, `status`, a human-readable `de
       "code": "RATE_LIMITED"
     }
     ```
-    Action: the daily window resets at 00:00 UTC; the monthly bucket at your billing period boundary. `Retry-After` gives the seconds to wait, and `X-RateLimit-Daily-Reset` / `X-RateLimit-Monthly-Reset` give the reset times. Or upgrade.
+    The daily window resets at 00:00 UTC. Monthly quotas follow the account’s billing cycle. `Retry-After` gives the seconds to wait, and `X-RateLimit-Daily-Reset` / `X-RateLimit-Monthly-Reset` give the reset times. Or upgrade.
   </Accordion>
 
   <Accordion title="502 Bad Gateway (code BAD_GATEWAY)">
