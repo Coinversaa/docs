@@ -114,6 +114,9 @@
             ],
             "type": "string"
           },
+          "error": {
+            "type": "string"
+          },
           "errors": {
             "description": "Optional list of individual error details",
             "items": {
@@ -8177,8 +8180,16 @@
               "null"
             ]
           },
+          "trialLimits": {
+            "type": "string"
+          },
           "upgrade_url": {
             "type": "string"
+          },
+          "walletsPerDay": {
+            "description": "Distinct per-wallet lookups per UTC day across all trial keys.",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
@@ -10132,6 +10143,14 @@
           },
           "tier": {
             "type": "string"
+          },
+          "trialLimits": {
+            "type": "string"
+          },
+          "walletsPerDay": {
+            "description": "Distinct per-wallet lookups per UTC day across all trial keys.",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
