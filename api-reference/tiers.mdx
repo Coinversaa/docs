@@ -29,21 +29,23 @@ Every endpoint requires an API key — keyless requests are rejected with the sh
 | Free            | 30 | 1,000 | unlimited | 1 | $0 |
 | Starter         | 120 | 2,000 | 50,000 | 3 | $29 |
 | Agent           | 300 | 10,000 | 250,000 | 5 | $49 |
-| Pro             | 600 | 20,000 | 500,000 | 10 | $199 |
-| Enterprise      | 10,000+ | unlimited | unlimited | unlimited | from $1,999 |
+| Pro             | 600 | No cap | 1,000,000 | 10 | $199 |
+| Enterprise      | 10,000+ | No cap | By agreement | By agreement | from $1,999 |
+
+**Paid Pro** allows 600 requests per minute across your account. Individual routes can have lower limits. During the **Pro trial**, your two keys share 300 requests per minute, 20,000 per day and 500,000 per month. The default trial limit for per-wallet lookups is 200 distinct wallets per UTC day across REST and MCP. Your [portal](https://developers.coinversa.ai/usage) shows the limit for your account.
 
 Free has no monthly bucket — its ceiling is the daily cap.
 
 Rate-limit behavior, header semantics, and error response shapes are documented in [Authentication](/authentication).
 
-These are **REST** limits. The [WebSocket](/websocket/overview) is metered on capacity instead — connections **per account** (shared across keys), subscriptions per connection, and fair-use bandwidth — and never draws down the request counts above:
+These are **REST** limits. The [WebSocket](/websocket/overview) is metered on capacity instead — connections **per account** (shared across keys), subscriptions per connection, and streaming data — and never draws down the request counts above:
 
-| Tier | Websocket connections (per account) | Subscriptions per connection | Feeds | Fair-use bandwidth / mo |
+| Tier | Websocket connections (per account) | Subscriptions per connection | Feeds | Streaming data / mo |
 |------|---:|---:|---|---:|
 | Free       | 1 | 2   | `tradesByCoin`, `tradesByUser`, `candle`, `twapSliceFillsByUser`, `bbo`, `allMids` | 5 GB |
-| Starter    | 1 | 25  | Free's feeds plus `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers`, `l2Book` | 50 GB |
-| Agent      | 2 | 50  | Starter's feeds plus `liquidations`, `liquidationsByUser`, `liquidationsByUsers` | 100 GB |
-| Pro        | 5 | 100 | all 24, incl. `l4Book`, leverage changes, [TWAP orders and statuses](/websocket/feeds#twap-statuses), the [derived quote feeds](/websocket/feeds#derived-order-book-quotes) and the [multi-wallet variants](/websocket/feeds#multi-wallet-subscriptions) | 250 GB |
+| Starter    | 3 | 25  | Free's feeds plus `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers`, `l2Book` | 50 GB |
+| Agent      | 5 | 50  | Starter's feeds plus `liquidations`, `liquidationsByUser`, `liquidationsByUsers` | 100 GB |
+| Pro        | 20 | 100 | all 24, incl. `l4Book`, leverage changes, [TWAP orders and statuses](/websocket/feeds#twap-statuses), the [derived quote feeds](/websocket/feeds#derived-order-book-quotes) and the [multi-wallet variants](/websocket/feeds#multi-wallet-subscriptions) | 250 GB |
 | Enterprise | custom overrides | custom overrides | all 24 | 250 GB |
 
 Enterprise websocket numbers are per-account overrides reported in the `connected` frame — see [WebSocket plan limits](/websocket/limits).
@@ -55,8 +57,8 @@ Enterprise websocket numbers are per-account overrides reported in the `connecte
 | Free       | 0  | can read the definitions; `tradesByUser`, `twapSliceFillsByUser` and `priceCross` are Free-tier data | 0 — inbox subscriptions are `403` |
 | Starter    | 2  | `tradesByUser`, `twapSliceFillsByUser`, `priceCross`, `liquidityChanged`, the four [cohort bias types](/webhooks/cohort-bias), and the four [liquidation risk types](/webhooks/liquidation-types) | 1,000 |
 | Agent      | 6  | Starter's plus `liquidations`, `liquidationsByUser` | 50,000 |
-| Pro        | 10 | Agent's plus `twapStatusesByUser` and `leverageUpdatesByUser` | 1,000,000 |
-| Enterprise | 20 | every type | 1,000,000 |
+| Pro        | 20 | Agent's plus `twapStatusesByUser` and `leverageUpdatesByUser` | 1,000,000 |
+| Enterprise | 50 | every type | 1,000,000 |
 
 Inbox messages are kept for 14 days under a 2 GiB compressed-payload cap per account, the oldest evicted on overflow. See [Webhook plan limits](/webhooks/limits) and [Inbox delivery](/webhooks/inbox).
 
@@ -130,7 +132,7 @@ Inbox messages are kept for 14 days under a 2 GiB compressed-payload cap per acc
 
   <Accordion title="Enterprise — everything, plus">
     - Custom RPM, daily, and monthly caps
-    - Unlimited active keys
+    - API key capacity agreed with your team
     - Custom data windows beyond 90 days (see [Data windows](/api-reference/data-windows))
     - Dedicated support channel
     - SLA on uptime and response times
