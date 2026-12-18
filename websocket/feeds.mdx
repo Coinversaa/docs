@@ -29,6 +29,10 @@ Twenty-four raw feeds today: four stream fills, three stream liquidations, three
 | `twapStatusesByUser` | `user` | TWAP status events for one account, with a snapshot of that account's live TWAPs. There is **no `twapStatusesByUsers`** — [below](#multi-wallet-subscriptions). | Pro and above |
 | `l4Book` | `coin` | **The full L4 order book** of one market — every resting order with its wallet, plus untriggered stop and take-profit orders — as one snapshot followed by a diff message per block. Its own page: [Order book (L4)](/websocket/order-book). | Pro and above |
 
+<Note>
+  **Every feed is open on credit-metered accounts** — Free, trial, and paid subscriptions started on or after the credits launch date. Your plan sets how much data you can stream, not which feeds; see [plan limits and credits](/websocket/limits). The **Plans** column is the feed gate for [paid plans that predate credits](/websocket/limits#plans-that-predate-credits), which keep their current terms for now. `connected.data.limits.feeds` lists what your account may subscribe to.
+</Note>
+
 ```json
 {"method":"subscribe","subscription":{"type":"trades"}}
 {"method":"subscribe","subscription":{"type":"tradesByCoin","coin":"xyz:GOLD"}}
@@ -60,7 +64,7 @@ Send only the arguments a type declares: an unrecognised extra field is **refuse
 Re-subscribing to something you already hold is idempotent for an **identical** subscription object — the same `id` comes back, no second stream starts, and nothing is charged against your cap.
 
 <Note>
-`tradesByUser`, `liquidationsByUser`, `leverageUpdatesByUser`, `twapSliceFillsByUser`, `twapOrdersByUser` and `twapStatusesByUser` accept any address, and so do the five `…ByUsers` list variants. So does Hyperliquid's own websocket — it has no authentication at all — but it allows **at most ten unique users across every user-specific subscription per IP**, and that ceiling is the thing these feeds exist to lift: here one subscription follows [up to 1,000 wallets](#multi-wallet-subscriptions). `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` answer `feed not in tier` below Starter, the three liquidation feeds answer it below Agent, and the leverage, TWAP-order, TWAP-status and `l4Book` feeds — list variants included — answer it below Pro. Check `connected.data.limits.feeds` for what your key may subscribe to.
+`tradesByUser`, `liquidationsByUser`, `leverageUpdatesByUser`, `twapSliceFillsByUser`, `twapOrdersByUser` and `twapStatusesByUser` accept any address, and so do the five `…ByUsers` list variants. So does Hyperliquid's own websocket — it has no authentication at all — but it allows **at most ten unique users across every user-specific subscription per IP**, and that ceiling is the thing these feeds exist to lift: here one subscription follows [up to 1,000 wallets](#multi-wallet-subscriptions). `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` answer `feed not in tier` below Starter, the three liquidation feeds answer it below Agent, and the leverage, TWAP-order, TWAP-status and `l4Book` feeds — list variants included — answer it below Pro — on [paid plans that predate credits](/websocket/limits#plans-that-predate-credits) only; credit-metered accounts get every feed. Check `connected.data.limits.feeds` for what your key may subscribe to.
 </Note>
 
 ## Data frames
@@ -341,13 +345,13 @@ Nothing is subscribed when any of these fires, and each arrives as `{"channel":"
 | `missing argument users` | The `users` key is absent — **or present as an empty array**. |
 | `empty argument users` | Any entry in the list is an empty string. The check is per item. |
 | `bad request` | `users` is neither a string nor an array of strings — a number, an object, a nested array. |
-| `feed not in tier` | The list variant is above your plan. See the table above. |
+| `feed not in tier` | The list variant is above your plan — only on [paid plans that predate credits](/websocket/limits#plans-that-predate-credits). See the table above. |
 
 See the [wire protocol](/websocket/protocol#errors-on-an-open-socket) for the rest.
 
 ## Derived order-book quotes
 
-Three feeds read the same in-memory resting book the [`l4Book`](/websocket/order-book) feed is built from, and publish a **derived view** of it rather than the raw orders. Two of them — `bbo` and `allMids` — are on **every plan**, including Free.
+Three feeds read the same in-memory resting book the [`l4Book`](/websocket/order-book) feed is built from, and publish a **derived view** of it rather than the raw orders. All three are open on credit-metered accounts; on [paid plans that predate credits](/websocket/limits#plans-that-predate-credits), `bbo` and `allMids` are on every plan and `l2Book` on Starter and above.
 
 | Feed | Tier | Argument | What it carries |
 |---|---|---|---|
@@ -635,7 +639,7 @@ This socket is built to watch **everyone at once**. That is the whole of the dif
 | Candles | `candle` — trade-based, real volume | `candle` — trade-based and field-for-field the same by default; `source: "mark"` opts into mark-price candles, where `v` is always `"0"` |
 | TWAP placement, execution and state | per-account TWAP channels only | `twapOrders`, `twapSliceFills` and `twapStatuses` — three views of one TWAP, each available unfiltered as well as per account |
 | Every fill, market-wide | none; `trades` is one coin, `userFills` is one account | `trades` |
-| Unique accounts you may watch | **ten per IP** | Starter and above: 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), as many of those as your plan's subscription cap allows. Free has no list feed, so it watches one account per subscription — two in total |
+| Unique accounts you may watch | **ten per IP** | 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), as many of those as your plan's subscription cap allows |
 | Fill context | `users` on `trades`; the rest only on `userFills` | `dir`, `closedPnl`, `startPosition`, `fee` on every feed |
 
 Hyperliquid's own limits are [1,000 websocket subscriptions and ten unique users per IP](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits). The ten-user ceiling is the one that decides things: tracking wallets past that number is not slow on their socket, it is not possible.
