@@ -54,13 +54,13 @@ The **Pro trial** includes one connection, ten subscriptions and 5 GB shared acr
 
 [Webhooks](/webhooks/overview) are limited on their own too — a subscription allowance per account and, for inbox delivery, a pending-message limit; receiving a delivery never draws down the request counts above. They are managed at `https://webhook.coinversa.ai` with `Authorization: Bearer`, which has its own plain-text [errors](/webhooks/api#errors) rather than the `TIER_GATE` problem details above:
 
-| Tier | Webhook subscriptions (tentative) | Types | Pending inbox messages |
+| Tier | Webhook subscriptions | Types | Pending inbox messages |
 |------|---:|---|---:|
 | Free       | 0  | can read the definitions; `tradesByUser`, `twapSliceFillsByUser` and `priceCross` are Free-tier data | 0 — inbox subscriptions are `403` |
 | Starter    | 2  | `tradesByUser`, `twapSliceFillsByUser`, `priceCross`, `liquidityChanged`, the four [cohort bias types](/webhooks/cohort-bias), and the four [liquidation risk types](/webhooks/liquidation-types) | 1,000 |
 | Agent      | 6  | Starter's plus `liquidations`, `liquidationsByUser` | 50,000 |
 | Paid Pro   | 20 | Agent's plus `twapStatusesByUser` and `leverageUpdatesByUser` | 1,000,000 |
-| Enterprise | 50 | every type | 1,000,000 |
+| Enterprise | By agreement | every type | 1,000,000 |
 
 The **Pro trial** includes 10 active webhook subscriptions across HTTP and inbox delivery. **Paid Pro** includes 20. A [by-user subscription](/webhooks/events#one-wallet-or-many) can follow up to 1,000 wallets in a single slot.
 
@@ -163,7 +163,7 @@ Two things to know:
 
 ## How tier resolution works
 
-Each API key has an effective tier. Endpoint access and daily/monthly caps are checked using that tier, but REST usage is shared across the account’s keys — creating another key does not create another request allocation. A Free key calling alongside an unused Pro key still has Free endpoint access and daily/monthly caps.
+Each API key has an effective tier. Endpoint access and daily/monthly caps are checked using that tier, but REST usage is shared across the account’s keys — creating another key does not create another request allocation. A Free key calling alongside an unused Pro key keeps Free endpoint access and its daily cap. Account-wide monthly limits on paid Pro and capped Enterprise plans also apply to lower-tier keys.
 
 The websocket resolves differently: a connection gets the **highest entitled tier across the account's keys**, and its connection cap is shared by all of them. See [WebSocket plan limits](/websocket/limits#resolved-limits-not-the-table).
 

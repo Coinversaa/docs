@@ -326,7 +326,7 @@ You cannot. A data frame carries `channel`, `seq` and `data` and **no subscripti
 
 A list holds at most **1,000 distinct wallets**, on every plan. Deduplication happens before the cap is checked, so repeated entries do not count against it.
 
-**One subscription of 1,000 wallets is one subscription against your per-connection cap.** That is the point of these feeds: the 1,000-wallet ceiling is the same on every tier, so a plan buys you more *lists*, not longer ones. The per-connection subscription cap is not the same on every tier — it is 2 on Free, 25 on Starter, 50 on Agent and 100 on Pro; on Enterprise it is set per account (100 unless your contract says otherwise), and the [`connected` frame](/websocket/overview#the-first-frame) reports yours; see [plan limits](/websocket/limits). Each list variant sits at or above the tier of the unfiltered firehose it filters, so a list never delivers a client more than its tier could already stream.
+**One list of up to 1,000 wallets uses one subscription slot on a connection.** The Pro trial allows 10 subscriptions per connection, Starter 25, Agent 50 and paid Pro 100. Enterprise capacity follows your agreement. The [connected frame](/websocket/overview#the-first-frame) reports your limits. Large lists can also reach the [combined subscription size limit](/websocket/limits#distinct-subscriptions).
 
 A wallet has to be listed in the form the feed matches on — the fill's wallet for `tradesByUsers` and `twapSliceFillsByUsers`, the liquidated account for `liquidationsByUsers`, and the accepted response's `user` for `leverageUpdatesByUsers` and `twapOrdersByUsers` — exactly as on the singular feeds. Nothing validates that an entry is an address; an entry matching no wallet simply never matches.
 
@@ -634,7 +634,7 @@ This socket is built to watch **everyone at once**. That is the whole of the dif
 | Candles | `candle` — trade-based, real volume | `candle` — trade-based and field-for-field the same by default; `source: "mark"` opts into mark-price candles, where `v` is always `"0"` |
 | TWAP placement, execution and state | per-account TWAP channels only | `twapOrders`, `twapSliceFills` and `twapStatuses` — three views of one TWAP, each available unfiltered as well as per account |
 | Every fill, market-wide | none; `trades` is one coin, `userFills` is one account | `trades` |
-| Unique accounts you may watch | **ten per IP** | Starter and above: 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), as many of those as your plan's subscription cap allows. Free has no list feed, so it watches one account per subscription — two in total |
+| Unique accounts you may watch | **ten per IP** | Starter and above: 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), subject to the [subscription and size limits](/websocket/limits#distinct-subscriptions). Free has no list feed, so it watches one account per subscription — two in total |
 | Fill context | `users` on `trades`; the rest only on `userFills` | `dir`, `closedPnl`, `startPosition`, `fee` on every feed |
 
 Hyperliquid's own limits are [1,000 websocket subscriptions and ten unique users per IP](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits). The ten-user ceiling is the one that decides things: tracking wallets past that number is not slow on their socket, it is not possible.

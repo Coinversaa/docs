@@ -18,12 +18,29 @@ Websocket access is **capacity-based**: you are limited by how many connections 
 Keep these capacity scopes distinct:
 
 - **The connection cap is per account, shared across every key.** A paid Pro account has 20 connections across all keys. An indexer on one key, a staging box on another and a tab left open on a third are three of them. REST request quotas are also [shared across account keys](/pricing#faq), but are separate from WebSocket capacity.
-- **The subscription cap is per connection.** Each socket may hold that many distinct subscriptions; opening another connection (within the cap) gets you another set.
+- **The subscription cap is per connection.** Each socket has its own slots. All sockets also share the account limits below.
 - **A multi-wallet list is one subscription.** A [`…ByUsers` subscription](/websocket/feeds#multi-wallet-subscriptions) carrying 1,000 wallets spends **one** slot, not 1,000. The 1,000-wallet ceiling is the same on every plan; what differs between plans is how many such lists you may hold at once.
 
-And one cap is specific to the order book:
+## Distinct subscriptions
 
-- **`l4Book` subscriptions count against the subscription cap above like any other** — there is no separate book-only limit. Going over is refused with `too many subscriptions`. Unsubscribing frees the slot immediately, and so does a book subscription that the server [drops](/websocket/order-book#when-a-book-subscription-is-dropped).
+A **group** is one distinct subscription across the keys and connections of your account. Subscribing to BTC trades on two sockets uses one slot on each socket and one group for the account. Subscribing to ETH trades uses a second group. A [wallet list](/websocket/feeds#multi-wallet-subscriptions) with the same addresses in a different order still uses the same group.
+
+| Plan | Maximum active groups per account |
+|---|---:|
+| Free | 2 |
+| Pro trial | 10 |
+| Starter | 75 |
+| Agent | 250 |
+| Paid Pro | 2,000 |
+| Enterprise | By agreement, up to 4,096 |
+
+Enterprise accounts default to 2,000 groups unless your agreement specifies a different limit. Read `data.limits.groups` in the [connected frame](/websocket/overview#the-first-frame) to see your resolved limit.
+
+The account also has a separate **32 MiB default limit** on the combined serialized size of its subscription definitions. Large wallet lists may reach that limit before you run out of groups. Shorten the lists or remove subscriptions you no longer use. This limit is independent of the streaming data allowance.
+
+## Order book and trial limits
+
+**`l4Book` subscriptions count against the subscription cap like any other** — there is no separate book-only limit. Going over is refused with `too many subscriptions`. Unsubscribing frees the slot immediately, and so does a book subscription that the server [drops](/websocket/order-book#when-a-book-subscription-is-dropped).
 
 The **Pro trial** includes one connection, ten subscriptions and 5 GB shared across all trial periods and extensions. Free includes 5 GB per UTC calendar month. Trial streaming also counts toward Free in the same UTC month. At the limit, streaming pauses with close code `4402`. Your API requests remain available.
 
@@ -46,7 +63,8 @@ An order-book snapshot is a data frame written to your connection, so **its byte
 | Limit | How it shows up |
 |---|---|
 | Connection cap | The upgrade is refused: `HTTP 429` for header clients, close code `4429` for browser clients. No `Retry-After`; a connection that died silently frees its slot within about 40 seconds. |
-| Subscription cap | `{"channel":"error","data":"too many subscriptions"}` on the open socket. Unsubscribe one and the slot frees immediately. |
+| Subscription capacity | `{"channel":"error","data":"too many subscriptions"}` means the connection is full, the account has reached its group limit, or the combined subscription definitions would exceed the size limit. Remove subscriptions or reduce large wallet lists. |
+| Shared server capacity | `{"channel":"error","data":"server at subscription capacity"}` means the service cannot open a new group. Retry with backoff. Joining an existing group can still work within your account limits. |
 | Order-book cap | None of its own: `l4Book` subscriptions spend slots from the general per-connection cap. |
 | Feed not in plan | `{"channel":"error","data":"feed not in tier"}` on the open socket — `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers`, `l2Book`, `cohortBias`, `liquidationRisk`, `liquidationExposure` and `liquidationMap` below Starter, `liquidations`, `liquidationsByUser` and `liquidationsByUsers` below Agent, and `l4Book`, `leverageUpdates`, `leverageUpdatesByUser`, `leverageUpdatesByUsers`, `twapOrders`, `twapOrdersByUser`, `twapOrdersByUsers`, `twapStatuses`, `twapStatusesByUser` and `twapStatusesByUsers` below Pro. |
 | Wallets in one list | `{"channel":"error","data":"too many values for argument users"}` — over 1,000 distinct wallets on one `…ByUsers` subscription. Nothing is subscribed. Duplicates are removed before the count. |
@@ -57,4 +75,4 @@ See the [wire protocol](/websocket/protocol#errors-on-an-open-socket) for the fu
 
 ## Watching your usage
 
-The portal's [Usage page](https://developers.coinversa.ai/usage) shows connections and subscriptions open right now against your caps — a snapshot the connection manager reports once a minute, so normally under a minute old; if no snapshot has arrived for two minutes the meters are hidden rather than guessed — plus bytes delivered against fair use, frames delivered, and connections opened over the period. "Connections opened" counts every successful connect, reconnects included; it is not how many are open.
+The portal's [Usage page](https://developers.coinversa.ai/usage) shows open connections and the total number of subscriptions across sockets — a snapshot the connection manager reports once a minute, so normally under a minute old; if no snapshot has arrived for two minutes the meters are hidden rather than guessed — plus bytes delivered against fair use, frames delivered, and connections opened over the period. "Connections opened" counts every successful connect, reconnects included; it is not how many are open.

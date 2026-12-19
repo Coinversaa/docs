@@ -45,7 +45,7 @@ The key goes out **with the upgrade request**, so the socket is already authenti
     connection: upgrade
     sec-websocket-accept: <derived from your Sec-WebSocket-Key>
 
-← {"channel":"connected","data":{"tier":"pro","limits":{"connections":20,"subscriptions":100,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser","twapStatusesByUsers","cohortBias","liquidationRisk","liquidationExposure","liquidationMap"]}}}
+← {"channel":"connected","data":{"tier":"pro","limits":{"connections":20,"subscriptions":100,"groups":2000,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser","twapStatusesByUsers","cohortBias","liquidationRisk","liquidationExposure","liquidationMap"]}}}
 ```
 
 Whichever input is present decides on its own. A bad `Authorization` header is refused even if a valid subprotocol rides beside it; the subprotocol is read only when the header is absent. The key is **never** accepted in the URL — `?token=`, `?apiKey=` and `?key=` are refused exactly like no key at all, and a key in a URL is a key in every access log between you and us.
@@ -58,7 +58,7 @@ A key shipped to other people's browsers is a key you have published. The subpro
 
 The example above shows paid Pro. During a Pro trial, the connection limit is 1 and the subscription limit is 10.
 
-The first frame on every live connection is `connected`, and its `limits` are what **this account** may do: how many connections it may hold in total, how many concurrent subscriptions per connection, and which feeds its tier includes. They are the account's **resolved** numbers — enterprise overrides already applied — so read them back rather than hard-coding your plan. The tier is fixed for the life of the socket; moving to another key or plan means reconnecting.
+The first frame on every live connection is `connected`, and its `limits` are what **this account** may do: how many connections it may hold in total, how many subscriptions per connection, how many [distinct subscription groups](/websocket/limits#distinct-subscriptions) across all connections, and which feeds its tier includes. They are the account's **resolved** numbers — enterprise overrides already applied — so read them back rather than hard-coding your plan. The tier is fixed for the life of the socket; moving to another key or plan means reconnecting.
 
 ## When the handshake is refused
 

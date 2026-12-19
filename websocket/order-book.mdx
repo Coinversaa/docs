@@ -18,7 +18,7 @@ description: "The l4Book websocket feed — Hyperliquid's full L4 order book for
 `l4Book` is included on the **Pro trial**, **paid Pro** and **Enterprise**. Below that, a subscribe answers `feed not in tier` on the `error` channel. The [`connected` frame](/websocket/overview#the-first-frame) lists `l4Book` in `limits.feeds` when your account may subscribe — read that rather than assuming from the plan table, since enterprise limits are resolved per account. The example shows paid Pro. Trial accounts share one connection and ten subscriptions. Each book snapshot uses part of the [trial streaming allowance](/websocket/limits).
 
 ```json
-← {"channel":"connected","data":{"tier":"pro","limits":{"connections":20,"subscriptions":100,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser","twapStatusesByUsers","cohortBias","liquidationRisk","liquidationExposure","liquidationMap"]}}}
+← {"channel":"connected","data":{"tier":"pro","limits":{"connections":20,"subscriptions":100,"groups":2000,"feeds":["trades","tradesByCoin","tradesByUser","tradesByUsers","liquidations","liquidationsByUser","liquidationsByUsers","leverageUpdates","leverageUpdatesByUser","leverageUpdatesByUsers","candle","allCandles","l4Book","bbo","allMids","l2Book","twapSliceFills","twapSliceFillsByUser","twapSliceFillsByUsers","twapOrders","twapOrdersByUser","twapOrdersByUsers","twapStatuses","twapStatusesByUser","twapStatusesByUsers","cohortBias","liquidationRisk","liquidationExposure","liquidationMap"]}}}
 ```
 
 ## Subscribing
@@ -68,7 +68,7 @@ The snapshot is the node's most recent export, which is normally some blocks —
 
 **This is why the first message takes a while.** One interval is about 10 seconds of chain, and attempt *N* waits for *N* intervals — so a cold subscription commonly waits **10–60 seconds** before the snapshot lands, and up to about **100 seconds** if all ten attempts are needed. That is expected, not a stall.
 
-You pay it only on a **cold** coin. The buffer belongs to the feed group, not to you: if anyone else is already subscribed to that coin — or was within the last 60 seconds — the group is already buffered and your subscription passes straight through to the snapshot.
+You pay it only on a **cold** coin. The buffer belongs to the feed group, not to you: if anyone else is already subscribed to that coin — or its idle group is still retained — the group is already buffered and your subscription passes straight through to the snapshot.
 
 Two different errors end the wait, and they mean different things:
 
@@ -148,10 +148,10 @@ A book subscription that cannot be started, or cannot be kept, is **dropped** �
 
 The subscription is gone, it releases its slot under the per-connection cap, and the subscribe ack you already received no longer stands. Any snapshot already sent for it should be **discarded**. An `unsubscribe` while the snapshot is in flight is honoured silently.
 
-The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro, `missing argument coin`, and `too many subscriptions` when the connection is at its cap.
+The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro, `missing argument coin`, and `too many subscriptions` when a connection or [account limit](/websocket/limits#distinct-subscriptions) would be exceeded.
 
 ## What it is not
 
 - **No history to seek into.** There is no arbitrary start height to ask for. The snapshot is the node's most recent export, and the only cursor you can resume from is one you were actually sent.
-- **Resume is bounded, not unlimited.** Passing the last applied `seq` back on resubscribe replays what you missed with no snapshot — but only within the retained window (10,000 messages per feed, and 60 seconds of warmth once a group empties). Past that you get `sequence is not retained` and a fresh snapshot is the only way back; see [reconnecting](/websocket/protocol#reconnecting).
+- **Resume is bounded, not unlimited.** Passing the last applied `seq` back on resubscribe replays what you missed with no snapshot — but only within the retained window (10,000 messages per feed, and up to 60 seconds once a group empties, subject to available capacity). Past that you get `sequence is not retained` and a fresh snapshot is the only way back; see [reconnecting](/websocket/protocol#reconnecting).
 - **No book is held anywhere but in your process.** The server splits and forwards the node's bytes; applying diffs, and deciding when to throw the book away and start over, is your client's job.

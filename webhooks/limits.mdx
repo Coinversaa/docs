@@ -1,6 +1,6 @@
 ---
 title: "Webhook plan limits"
-description: "Coinversa Pulse webhook limits by plan — tentative subscription allowances (Free 0, Starter 2, Agent 6, Pro 20, Enterprise 50), creation-time tier checks, the in-memory retry policy of nine attempts over about 76 hours, the separate 128 fresh and 128 retry delivery budgets with 16 per subscription across both, the 32-row durable outbox of priceCross, the cohort bias types and the liquidation risk types, the inbox's pending-message limits (Starter 1,000, Agent 50,000, Pro and Enterprise 1,000,000), 2 GiB and 14 days, the delivery history with the same per-plan limits, and what a 410 does."
+description: "Coinversa Pulse webhook limits by plan — subscription allowances (Free 0, Starter 2, Agent 6, Pro trial 10, paid Pro 20, Enterprise by agreement), creation-time tier checks, the in-memory retry policy of nine attempts over about 76 hours, the separate 128 fresh and 128 retry delivery budgets with 16 per subscription across both, the 32-row durable outbox of priceCross, the cohort bias types and the liquidation risk types, the inbox's pending-message limits (Starter 1,000, Agent 50,000, Pro and Enterprise 1,000,000), 2 GiB and 14 days, the delivery history with the same per-plan limits, and what a 410 does."
 ---
 
 Webhook limits are separate from REST request quotas and WebSocket capacity — receiving a delivery never draws down your API calls, and a webhook subscription is not a WebSocket subscription against your per-connection cap.
@@ -9,14 +9,11 @@ Webhook limits are separate from REST request quotas and WebSocket capacity — 
 
 | | Free | Starter | Agent | Pro | Enterprise |
 |---|---:|---:|---:|---:|---:|
-| Subscriptions per account | 0 | 2 | 6 | 20 | 50 |
+| Subscriptions per account | 0 | 2 | 6 | 20 | By agreement |
 
 The Pro trial includes 10 webhook subscriptions. Paid Pro includes 20.
 
-<Note>
-These allowances are **tentative** and may change before or after launch. A tier missing from the table gets 0.
-</Note>
-
+Check the [Webhooks page](https://developers.coinversa.ai/webhooks) for your account’s active subscription allowance. An Enterprise agreement may set this limit above or below the paid Pro limit.
 
 - The allowance is per **account**, across every API key, and counts subscriptions of every type and both delivery modes together: an [inbox](/webhooks/inbox) subscription takes the same slot an HTTP one does.
 - It is checked at **creation time** — `POST /v1/subscriptions` answers `429` at the cap — and again on `POST /v1/subscriptions/{id}/enable`. Saved subscriptions are not re-authorised after an account change.
@@ -33,7 +30,7 @@ The type's `minTier` in the definitions is the plan it needs; a create below it 
 | Starter | `tradesByUser`, `twapSliceFillsByUser`, `priceCross` (both `mark` and `trade` sources), `liquidityChanged`, the four [cohort bias types](/webhooks/cohort-bias): `cohortBias`, `cohortBiasFlip`, `cohortBiasOpposition`, `cohortBiasMove`, and the four [liquidation risk types](/webhooks/liquidation-types): `liquidationRiskCross`, `liquidationRisk`, `liquidationExposure`, `liquidationMap` |
 | Agent | Starter's types plus `liquidations` and `liquidationsByUser` |
 | Pro | Agent's types plus `twapStatusesByUser` and `leverageUpdatesByUser` |
-| Enterprise | Everything in Pro, with a larger allowance |
+| Enterprise | Everything in Pro, subject to your agreement |
 
 ## The inbox
 
