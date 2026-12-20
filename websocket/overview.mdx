@@ -60,7 +60,7 @@ The example above shows paid Pro. During a Pro trial, the connection limit is 1 
 
 The first frame on every live connection is `connected`. Read its `limits` for the account's connection slots, subscriptions per connection, [distinct subscription groups](/websocket/limits#distinct-subscriptions) across all connections and available feeds. These numbers include Enterprise overrides.
 
-The server periodically rechecks your plan on open sockets. If an active feed is no longer included, the socket closes with `4403` (`feed not in tier`). If the new limits leave too many subscriptions or connections, the socket can close with `4429`. Check the reason (`too many subscriptions` or `too many connections`) and reduce the corresponding usage before reconnecting. Reconnect to read updated limits or switch keys.
+The server periodically rechecks your plan on open sockets. If an active feed is no longer included, the socket closes with `4403` (`feed not in tier`). If a limit decreases, the socket can close with `4429`. Check the reason (`too many subscriptions`, `account subscription group limit reached` or `too many connections`) and [reduce the corresponding usage](/websocket/limits#when-you-hit-a-limit) before reconnecting. Reconnect to read updated limits or switch keys.
 
 ## When the handshake is refused
 

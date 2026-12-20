@@ -148,7 +148,7 @@ A book subscription that cannot be started, or cannot be kept, is **dropped** â€
 
 The subscription is gone, it releases its slot under the per-connection cap, and the subscribe ack you already received no longer stands. Any snapshot already sent for it should be **discarded**. An `unsubscribe` while the snapshot is in flight is honoured silently.
 
-The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro, `missing argument coin`, and `too many subscriptions` when a connection or [account limit](/websocket/limits#distinct-subscriptions) would be exceeded.
+The refusals that never start a subscription at all arrive on the same channel: `feed not in tier` below Pro, `missing argument coin`, `too many subscriptions` for a full connection, and `account subscription group limit reached` for a [group or definition size limit](/websocket/limits#distinct-subscriptions).
 
 ## What it is not
 

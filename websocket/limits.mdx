@@ -36,7 +36,7 @@ A **group** is one distinct subscription across the keys and connections of your
 
 Enterprise accounts default to 2,000 groups unless your agreement specifies a different limit. Read `data.limits.groups` in the [connected frame](/websocket/overview#the-first-frame) to see your resolved limit.
 
-The account also has a separate **32 MiB default limit** on the combined serialized size of its subscription definitions. Large wallet lists may reach that limit before you run out of groups. Shorten the lists or remove subscriptions you no longer use. This limit is independent of the streaming data allowance.
+The account also has a separate **4 MiB default limit** on the combined serialized size of its subscription definitions. Large wallet lists may reach that limit before you run out of groups. Shorten the lists or remove subscriptions you no longer use. This limit is independent of the streaming data allowance.
 
 ## Order book and trial limits
 
@@ -49,6 +49,12 @@ The **Pro trial** includes one connection, ten subscriptions and 5 GB shared acr
 Limits are resolved per account: every key on the account connects with the highest plan held by any of its active, entitled keys (with enterprise overrides applied). A Free key on an account that also has an entitled Pro key connects with Pro limits. Revoked and suspended keys cannot connect and do not count toward the account's plan.
 
 The [`connected` frame](/websocket/overview#the-first-frame) reports what **your account** may do, with enterprise overrides already applied. Enterprise numbers are negotiated per account and can sit above or below the Pro row, so read the frame rather than this table when it matters. The same resolved numbers back the meters on the portal's [Usage page](https://developers.coinversa.ai/usage).
+
+### Plan downgrades
+
+The server rechecks open sockets periodically. When the connection limit drops, the oldest connections keep their slots and newer excess connections close with `4429` (`too many connections`). For a lower account group limit, the server considers eligible sockets oldest first and keeps each socket whose distinct subscriptions fit. Shared groups count once. Sockets that do not fit close with `4429` (`account subscription group limit reached`).
+
+A socket of any age can close if it has too many subscriptions for one connection (`4429`, `too many subscriptions`) or uses a feed outside the new plan (`4403`, `feed not in tier`). Review your subscriptions before reconnecting.
 
 ## Fair use
 
@@ -63,7 +69,8 @@ An order-book snapshot is a data frame written to your connection, so **its byte
 | Limit | How it shows up |
 |---|---|
 | Connection cap | The upgrade is refused: `HTTP 429` for header clients, close code `4429` for browser clients. No `Retry-After`; a connection that died silently frees its slot within about 40 seconds. |
-| Subscription capacity | `{"channel":"error","data":"too many subscriptions"}` means the connection is full, the account has reached its group limit, or the combined subscription definitions would exceed the size limit. Remove subscriptions or reduce large wallet lists. |
+| Per-connection subscriptions | `{"channel":"error","data":"too many subscriptions"}` means this connection is full. Unsubscribe from an unused feed on this connection. |
+| Account subscription groups | `{"channel":"error","data":"account subscription group limit reached"}` means the account would exceed its distinct group limit or the combined size limit for subscription definitions. Remove unused subscriptions across keys or shorten large wallet lists. |
 | Shared server capacity | `{"channel":"error","data":"server at subscription capacity"}` means the service cannot open a new group. Retry with backoff. Joining an existing group can still work within your account limits. |
 | Order-book cap | None of its own: `l4Book` subscriptions spend slots from the general per-connection cap. |
 | Feed not in plan | `{"channel":"error","data":"feed not in tier"}` on the open socket — `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers`, `l2Book`, `cohortBias`, `liquidationRisk`, `liquidationExposure` and `liquidationMap` below Starter, `liquidations`, `liquidationsByUser` and `liquidationsByUsers` below Agent, and `l4Book`, `leverageUpdates`, `leverageUpdatesByUser`, `leverageUpdatesByUsers`, `twapOrders`, `twapOrdersByUser`, `twapOrdersByUsers`, `twapStatuses`, `twapStatusesByUser` and `twapStatusesByUsers` below Pro. |

@@ -41,7 +41,7 @@ Your account also has [limits on distinct subscriptions and their combined size]
 | Starter    | 2  | `tradesByUser`, `twapSliceFillsByUser`, `priceCross`, `liquidityChanged`, the four [cohort bias types](/webhooks/cohort-bias), and the four [liquidation risk types](/webhooks/liquidation-types) |
 | Agent      | 6  | Starter's plus `liquidations` and `liquidationsByUser` |
 | Paid Pro   | 20 | Agent's plus `twapStatusesByUser` and `leverageUpdatesByUser` |
-| Enterprise | By agreement | Everything in Pro |
+| Enterprise | 50, more by agreement | Everything in Pro |
 
 Each of the five [by-user webhook types](/webhooks/events#one-wallet-or-many) can follow up to 1,000 wallets in one subscription. Choose one destination per subscription, either your HTTPS endpoint or your account inbox. Disabled subscriptions use no slots. See [Webhook plan limits](/webhooks/limits).
 
@@ -96,6 +96,7 @@ Each of the five [by-user webhook types](/webhooks/events#one-wallet-or-many) ca
     - Negotiated rate / volume / SLA
     - Custom historical exports beyond the standard [90-day window](/api-reference/data-windows)
     - API key capacity agreed with your team
+    - [Webhook subscriptions](/webhooks/limits) include 50, more by agreement
     - Priority support, custom data delivery, optional SLAs
     - Email [chat@coinversa.ai](mailto:chat@coinversa.ai) to scope.
   </Accordion>
@@ -105,7 +106,8 @@ Each of the five [by-user webhook types](/webhooks/events#one-wallet-or-many) ca
 
 Daily API quotas reset at midnight UTC. Monthly request quotas follow your account’s billing cycle, including on annual plans. For your exact reset date and time, read the [rate-limit headers](/authentication#rate-limit-headers), especially `X-RateLimit-Monthly-Reset`.
 
-- Subscriptions are managed by Stripe. Manage payment methods, view invoices, change plan, and cancel in the [billing portal](https://developers.coinversa.ai/billing).
+- Pay in USDC, invoiced for 6 or 12 months upfront. [Request an invoice](mailto:chat@coinversaa.ai) with your plan, account email and preferred term.
+- Recurring subscriptions are managed by Stripe. Manage payment methods, view invoices, change plan, and cancel in the [billing portal](https://developers.coinversa.ai/billing).
 - Plan changes take effect immediately on upgrade (prorated) and at period end on downgrade.
 - After a failed renewal you have 4 days to update your payment method. If the subscription lapses, your keys continue on **Free** limits.
 - Each key is entitlement-checked on its own: a key serves the tier it was provisioned at, capped by your account's active entitlement. A Free key is never promoted by a paid key on the same account — see [how tier resolution works](/api-reference/tiers#how-tier-resolution-works).

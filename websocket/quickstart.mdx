@@ -122,13 +122,14 @@ function connect() {
 
   // In a browser a refused handshake arrives as a CLOSE, not a status: 4401
   // invalid or missing key (not retryable — fix the key), 4429 your account
-  // is at its connection cap, 4503 entitlement lookup unavailable. Anything
-  // else, including 1006, is a drop: reconnect.
+  // is at its connection cap, 4503 entitlement lookup unavailable. A live
+  // socket can also close with 4429 if a plan change lowers limits. Check
+  // the reason for a connection, subscription or account group limit.
   ws.addEventListener('close', (event) => {
     clearInterval(heartbeat);
     if (event.code === 4402) { console.error('streaming allowance reached — check Usage before reconnecting'); stopped = true; return; }
     if (event.code === 4401) { console.error('refused: invalid or missing key — not retrying'); stopped = true; return; }
-    if (event.code === 4429) console.warn('refused: connection cap reached — retrying with backoff');
+    if (event.code === 4429) console.warn('limit reached:', event.reason || 'check plan limits', '— retrying with backoff');
     else if (event.code === 4503) console.warn('refused: entitlement lookup unavailable — retrying with backoff');
     else console.warn(`closed (${event.code}${event.reason ? ' ' + event.reason : ''}) — reconnecting`);
     const delay = Math.min(BACKOFF.maxMs, BACKOFF.baseMs * 2 ** attempt) + Math.random() * BACKOFF.jitterMs;
@@ -813,13 +814,14 @@ function connect() {
 
   // In a browser a refused handshake arrives as a CLOSE, not a status: 4401
   // invalid or missing key (not retryable — fix the key), 4429 your account
-  // is at its connection cap, 4503 entitlement lookup unavailable. Anything
-  // else, including 1006, is a drop: reconnect.
+  // is at its connection cap, 4503 entitlement lookup unavailable. A live
+  // socket can also close with 4429 if a plan change lowers limits. Check
+  // the reason for a connection, subscription or account group limit.
   ws.addEventListener('close', (event) => {
     clearInterval(heartbeat);
     if (event.code === 4402) { console.error('streaming allowance reached — check Usage before reconnecting'); stopped = true; return; }
     if (event.code === 4401) { console.error('refused: invalid or missing key — not retrying'); stopped = true; return; }
-    if (event.code === 4429) console.warn('refused: connection cap reached — retrying with backoff');
+    if (event.code === 4429) console.warn('limit reached:', event.reason || 'check plan limits', '— retrying with backoff');
     else if (event.code === 4503) console.warn('refused: entitlement lookup unavailable — retrying with backoff');
     else console.warn(`closed (${event.code}${event.reason ? ' ' + event.reason : ''}) — reconnecting`);
     const delay = Math.min(BACKOFF.maxMs, BACKOFF.baseMs * 2 ** attempt) + Math.random() * BACKOFF.jitterMs;
