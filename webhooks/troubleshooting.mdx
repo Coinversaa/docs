@@ -83,7 +83,7 @@ You subscribed to `liquidationRiskCross`, `liquidationRisk`, `liquidationExposur
 3. **Is it the first observation of a `liquidationMap` subscription?** That one only records the reference price — no map is sent. The first map follows a later check where the mark is at least `priceChangePct` away from it.
 4. **Is there a recent mark price tick?** `liquidationExposure` and `liquidationMap` need a tick for the market that is less than five minutes old. Without one they send nothing — not a zero — and the check is skipped until one arrives.
 5. **Is the wallet or the market on record?** `coin` is not checked against a list of markets, and a wallet is not checked for positions, when you create the subscription. A symbol with no recent mark price, or a wallet with no open positions on record, is accepted and delivers nothing. A position without a usable mark or liquidation price is skipped.
-6. **Still nothing?** If the conditions above hold and nothing arrives, email [chat@coinversa.ai](mailto:chat@coinversa.ai) with the subscription id and what you expected.
+6. **Still nothing?** If the conditions above hold and nothing arrives, email [chat@coinversaa.ai](mailto:chat@coinversaa.ai) with the subscription id and what you expected.
 
 What each type fires on, and its timing, are on [Liquidation risk types](/webhooks/liquidation-types).
 
@@ -137,4 +137,4 @@ Expected: delivery is **at least once**, and order is not guaranteed across work
 
 ## Still stuck
 
-Email [chat@coinversa.ai](mailto:chat@coinversa.ai) with the subscription id, the `webhook-id` of a delivery if you have one, and what you expected. Never send your signing secret.
+Email [chat@coinversaa.ai](mailto:chat@coinversaa.ai) with the subscription id, the `webhook-id` of a delivery if you have one, and what you expected. Never send your signing secret.
