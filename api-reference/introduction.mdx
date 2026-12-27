@@ -28,14 +28,14 @@ Only some endpoints carry tags so far, so the generated reference mixes a few ta
 
 ## Conventions
 
-- Success responses return the resource body directly. **Errors are JSON problem details** — `title`, `status`, `detail`, a machine-matchable `code` (plus `current_tier` / `required_tier` / `upgrade_url` on tier gates), and, when available, a `reason` (`missing_api_key`, `invalid_api_key`, `insufficient_tier`, `invalid_parameters`, `account_suspended`). A suspended account gets 403 with `code: "ACCOUNT_SUSPENDED"` and no tier fields: contact support rather than retrying or upgrading. See [error responses](/authentication#error-responses).
+- Success responses return the resource body directly. **Errors are JSON problem details** — `title`, `status`, `detail`, a machine-matchable `code` (plus `current_tier` / `required_tier` / `upgrade_url` on tier gates), and, when available, a `reason`. For example, `trial_minute_cap` and `trial_wallet_cap` distinguish the two trial limits on a `429`. A suspended account gets `403` with `code: "ACCOUNT_SUSPENDED"` and no tier fields. Contact support if this happens. See [error responses](/authentication#error-responses).
 - Timestamps are unix milliseconds unless explicitly noted as ISO strings.
 - Numeric fields are JSON numbers (be aware of float precision on large notionals — most are within JS-safe-integer range).
 - Pagination uses `limit` + `offset` or cursor-style `since` / `until` depending on the endpoint.
 
 ## Tier requirements
 
-Every endpoint requires an API key; each is gated at **Free**, **Starter**, **Agent** or **Pro** — the full matrix is in [Tiers](/api-reference/tiers). A 403 carries `code: "TIER_GATE"` with `required_tier` and an `upgrade_url`, so agents can explain exactly what a request needs.
+Each endpoint requires an API key and a minimum tier of **Free**, **Starter**, **Agent** or **Pro**. See the full matrix in [Tiers](/api-reference/tiers). On a `403` with `code: "TIER_GATE"`, use `required_tier` and `upgrade_url` to explain what the request needs.
 
 ## Stability
 

@@ -347,4 +347,4 @@ What a delivery looks like is on [Signatures and delivery](/webhooks/signatures)
 | `429` | The account's subscription allowance is reached — on create and on `/enable`. Disabled subscriptions do not count toward it. Also a resend when the subscription's outbox is full |
 | `503` | Auth, storage or feed unavailable. An unknown or missing auth tier fails closed. On create, the subscription was rolled back |
 
-Error bodies are **plain text**, not JSON — `Unauthorized`, `unknown webhook type`, `endpoint must be a public HTTPS URL`, `invalid subscription JSON`, `filter "sz" has an impossible range` — so match on the status code and show the text. The tentative subscription allowances per plan are on [Plan limits](/webhooks/limits).
+Error bodies are **plain text**, not JSON — `Unauthorized`, `unknown webhook type`, `endpoint must be a public HTTPS URL`, `invalid subscription JSON`, `filter "sz" has an impossible range` — so match on the status code and show the text. The subscription allowances per plan are on [Plan limits](/webhooks/limits).

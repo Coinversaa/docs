@@ -1,9 +1,9 @@
 ---
 title: "Feeds and the fill object"
-description: "The twenty-four websocket feeds — the Hyperliquid fill firehose, one coin, one wallet, a list of up to 1,000 wallets, liquidations, leverage and margin changes, OHLC candles per coin or across every market, TWAP slice fills, TWAP order lifecycle, TWAP status with a live-set snapshot, the L4 order book, and the derived quote feeds — best bid/offer, aggregated depth and every native perp mid — which plans include each, and every field on a streamed fill."
+description: "WebSocket feeds — the Hyperliquid fill firehose, one coin, one wallet, a list of up to 1,000 wallets, liquidations, leverage and margin changes, OHLC candles per coin or across every market, TWAP slice fills, TWAP order lifecycle, TWAP status with a live-set snapshot, the L4 order book, and the derived quote feeds — best bid/offer, aggregated depth and every native perp mid — which plans include each, and every field on a streamed fill."
 ---
 
-Twenty-four raw feeds today: four stream fills, three stream liquidations, three stream leverage and isolated-margin changes, two stream OHLC candles, three stream the fills a TWAP order executed, three stream the TWAP orders themselves, two stream the node's own TWAP state machine, one streams a coin's full order book, and three stream **derived quotes** off that book — [`bbo`, `l2Book` and `allMids`](#derived-order-book-quotes). Five are **multi-wallet** list feeds that follow up to 1,000 addresses on one subscription — [below](#multi-wallet-subscriptions). Six deliver **state on subscribe** before the live stream starts: `l4Book`, `bbo`, `allMids`, `l2Book`, `twapStatuses` and `twapStatusesByUser`. Each is a separate subscription, and you can hold as many as your plan's per-connection cap allows on one socket. Every frame carries a monotonic `seq` — see [sequence numbers](/websocket/protocol#sequence-numbers) for what the number means on each feed.
+Use the `connected` frame to see the feeds available on your account. A [multi-wallet list](#multi-wallet-subscriptions) follows up to 1,000 distinct wallets in a single subscription. Each feed has its own [sequence numbers](/websocket/protocol#sequence-numbers).
 
 | Feed | Argument | What arrives | Plans |
 |---|---|---|---|
@@ -26,7 +26,8 @@ Twenty-four raw feeds today: four stream fills, three stream liquidations, three
 | `twapOrdersByUser` | `user` | TWAP order lifecycle for one account. | Pro and above |
 | `twapOrdersByUsers` | `users` | TWAP order lifecycle for any account in a list of up to 1,000. [Below](#multi-wallet-subscriptions). | Pro and above |
 | `twapStatuses` | — | **The node's own TWAP state machine** — activated, finished, terminated, stopped, waiting on a trigger, or refused — network-wide, opening with a **snapshot of the TWAPs live right now**. [Below](#twap-statuses). | Pro and above |
-| `twapStatusesByUser` | `user` | TWAP status events for one account, with a snapshot of that account's live TWAPs. There is **no `twapStatusesByUsers`** — [below](#multi-wallet-subscriptions). | Pro and above |
+| `twapStatusesByUser` | `user` | TWAP status events for one wallet, with a snapshot of its live TWAPs. | Pro and above |
+| `twapStatusesByUsers` | `users` | TWAP status events and a snapshot for up to 1,000 wallets. | Pro and above |
 | `l4Book` | `coin` | **The full L4 order book** of one market — every resting order with its wallet, plus untriggered stop and take-profit orders — as one snapshot followed by a diff message per block. Its own page: [Order book (L4)](/websocket/order-book). | Pro and above |
 
 ```json
@@ -60,7 +61,7 @@ Send only the arguments a type declares: an unrecognised extra field is **refuse
 Re-subscribing to something you already hold is idempotent for an **identical** subscription object — the same `id` comes back, no second stream starts, and nothing is charged against your cap.
 
 <Note>
-`tradesByUser`, `liquidationsByUser`, `leverageUpdatesByUser`, `twapSliceFillsByUser`, `twapOrdersByUser` and `twapStatusesByUser` accept any address, and so do the five `…ByUsers` list variants. So does Hyperliquid's own websocket — it has no authentication at all — but it allows **at most ten unique users across every user-specific subscription per IP**, and that ceiling is the thing these feeds exist to lift: here one subscription follows [up to 1,000 wallets](#multi-wallet-subscriptions). `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` answer `feed not in tier` below Starter, the three liquidation feeds answer it below Agent, and the leverage, TWAP-order, TWAP-status and `l4Book` feeds — list variants included — answer it below Pro. Check `connected.data.limits.feeds` for what your key may subscribe to.
+`tradesByUser`, `liquidationsByUser`, `leverageUpdatesByUser`, `twapSliceFillsByUser`, `twapOrdersByUser` and `twapStatusesByUser` accept any address, and so do their `…ByUsers` list variants. So does Hyperliquid's own websocket — it has no authentication at all — but it allows **at most ten unique users across every user-specific subscription per IP**, and that ceiling is the thing these feeds exist to lift: here one subscription follows [up to 1,000 wallets](#multi-wallet-subscriptions). `trades`, `tradesByUsers`, `allCandles`, `twapSliceFills`, `twapSliceFillsByUsers` and `l2Book` answer `feed not in tier` below Starter, the three liquidation feeds answer it below Agent, and the leverage, TWAP-order, TWAP-status and `l4Book` feeds — list variants included — answer it below Pro. Check `connected.data.limits.feeds` for what your key may subscribe to.
 </Note>
 
 ## Data frames
@@ -288,7 +289,7 @@ There is no historical snapshot: a subscription starts delivering the bucket tha
 
 ## Multi-wallet subscriptions
 
-Five of the six by-user feeds have a **list variant** that follows a set of wallets on one subscription. It carries exactly what its singular feed carries — the same `[wallet, fill]` pairs, liquidation objects or replica updates, under the same `seq` — filtered to any wallet in the list. A copy-trading bot, a whale-alert channel or a builder front-end streaming fills for all of its users holds **one** subscription rather than one per wallet. The singular feeds are unchanged.
+The six by-user feeds below have a **list variant** that follows a set of wallets on one subscription. It carries exactly what its singular feed carries — the same `[wallet, fill]` pairs, liquidation objects or replica updates, under the same `seq` — filtered to any wallet in the list. A copy-trading bot, a whale-alert channel or a builder front-end streaming fills for all of its users holds **one** subscription rather than one per wallet. The singular feeds are unchanged.
 
 | Singular feed | List variant | Plans |
 |---|---|---|
@@ -297,11 +298,9 @@ Five of the six by-user feeds have a **list variant** that follows a set of wall
 | `liquidationsByUser` | `liquidationsByUsers` | Agent and above |
 | `leverageUpdatesByUser` | `leverageUpdatesByUsers` | Pro and above |
 | `twapOrdersByUser` | `twapOrdersByUsers` | Pro and above |
-| `twapStatusesByUser` | **none — there is no `twapStatusesByUsers`** | — |
+| `twapStatusesByUser` | `twapStatusesByUsers` | Pro and above |
 
-<Warning>
-**`twapStatuses` is the one wallet-scoped family with no list variant.** Five families have one; this sixth does not, and `{"type":"twapStatusesByUsers","users":[…]}` answers `unknown subscription type` — it is not a type the server knows, so nothing is subscribed and no slot is spent. To follow a set of wallets' TWAP state today, either hold one `twapStatusesByUser` subscription per wallet against your [subscription cap](/websocket/limits), or subscribe to the unfiltered `twapStatuses` and filter on `state.user` yourself. The unfiltered feed is the same Pro tier, so the second option reaches nothing the first could not.
-</Warning>
+The `twapStatusesByUsers` snapshot filters a single global snapshot to your wallets, preserving its sequence and coverage metadata.
 
 The list is the required `users` argument, sent as a **JSON array of strings** — not a comma-separated string — and matched case-insensitively like every other wallet argument. A bare string is accepted too and becomes a one-item list.
 
@@ -327,7 +326,7 @@ You cannot. A data frame carries `channel`, `seq` and `data` and **no subscripti
 
 A list holds at most **1,000 distinct wallets**, on every plan. Deduplication happens before the cap is checked, so repeated entries do not count against it.
 
-**One subscription of 1,000 wallets is one subscription against your per-connection cap.** That is the point of these feeds: the 1,000-wallet ceiling is the same on every tier, so a plan buys you more *lists*, not longer ones. The per-connection subscription cap is not the same on every tier — it is 2 on Free, 25 on Starter, 50 on Agent and 100 on Pro; on Enterprise it is set per account (100 unless your contract says otherwise), and the [`connected` frame](/websocket/overview#the-first-frame) reports yours; see [plan limits](/websocket/limits). Each list variant sits at or above the tier of the unfiltered firehose it filters, so a list never delivers a client more than its tier could already stream.
+**One list of up to 1,000 wallets uses one subscription slot on a connection.** The Pro trial allows 10 subscriptions per connection, Starter 25, Agent 50 and paid Pro 100. Enterprise capacity follows your agreement. The [connected frame](/websocket/overview#the-first-frame) reports your limits. Large lists can also reach the [combined subscription size limit](/websocket/limits#distinct-subscriptions).
 
 A wallet has to be listed in the form the feed matches on — the fill's wallet for `tradesByUsers` and `twapSliceFillsByUsers`, the liquidated account for `liquidationsByUsers`, and the accepted response's `user` for `leverageUpdatesByUsers` and `twapOrdersByUsers` — exactly as on the singular feeds. Nothing validates that an entry is an address; an entry matching no wallet simply never matches.
 
@@ -470,7 +469,7 @@ This feed **cannot see a TWAP finish or be terminated by the node** — it repor
 
 ## TWAP statuses
 
-`twapStatuses` and `twapStatusesByUser` carry the **node's own TWAP state machine** — the third and last view of one TWAP. A subscription opens with a **snapshot of the TWAPs that are live right now** and then streams every status change as its block lands.
+`twapStatuses`, `twapStatusesByUser` and `twapStatusesByUsers` carry the **node's own TWAP state machine** — the third and last view of one TWAP. A subscription opens with a **snapshot of the TWAPs that are live right now** and then streams every status change as its block lands.
 
 ```json
 → {"method":"subscribe","subscription":{"type":"twapStatuses"}}
@@ -635,7 +634,7 @@ This socket is built to watch **everyone at once**. That is the whole of the dif
 | Candles | `candle` — trade-based, real volume | `candle` — trade-based and field-for-field the same by default; `source: "mark"` opts into mark-price candles, where `v` is always `"0"` |
 | TWAP placement, execution and state | per-account TWAP channels only | `twapOrders`, `twapSliceFills` and `twapStatuses` — three views of one TWAP, each available unfiltered as well as per account |
 | Every fill, market-wide | none; `trades` is one coin, `userFills` is one account | `trades` |
-| Unique accounts you may watch | **ten per IP** | Starter and above: 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), as many of those as your plan's subscription cap allows. Free has no list feed, so it watches one account per subscription — two in total |
+| Unique accounts you may watch | **ten per IP** | Starter and above: 1,000 per [multi-wallet subscription](#multi-wallet-subscriptions), subject to the [subscription and size limits](/websocket/limits#distinct-subscriptions). Free has no list feed, so it watches one account per subscription — two in total |
 | Fill context | `users` on `trades`; the rest only on `userFills` | `dir`, `closedPnl`, `startPosition`, `fee` on every feed |
 
 Hyperliquid's own limits are [1,000 websocket subscriptions and ten unique users per IP](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits). The ten-user ceiling is the one that decides things: tracking wallets past that number is not slow on their socket, it is not possible.

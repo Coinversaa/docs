@@ -24,25 +24,29 @@ Never commit your key to a public repo, and never ship it in a page served to ot
 
 ## Tiers
 
-Your key's tier is set by your active subscription. Free is the default; paid tiers are managed in the [billing portal](https://developers.coinversa.ai/billing).
+Your active subscription or trial determines the limits available to your keys. Manage paid plans in the [billing portal](https://developers.coinversa.ai/billing).
 
 | Tier | Rate / min | Per day | Per month | Keys | Price |
 |------|-----------:|--------:|----------:|-----:|------:|
 | Free       | 30     | 1,000   | unlimited | 1   | $0           |
 | Starter    | 120    | 2,000   | 50,000    | 3   | $29 / mo     |
 | Agent      | 300    | 10,000  | 250,000   | 5   | $49 / mo     |
-| Pro        | 600    | 20,000  | 500,000   | 10  | $199 / mo    |
-| Enterprise | 10,000+ | unlimited | unlimited | unlimited | from $1,999 / mo |
+| Paid Pro   | 600    | No cap | 1,000,000   | 10  | $199 / mo    |
+| Enterprise | 10,000+ | No cap | By agreement | By agreement | from $1,999 / mo |
+
+**Pro trial** accounts share 300 requests per rolling minute, 20,000 per day and 500,000 per month across up to two keys. The default limit for per-wallet lookups is 200 distinct wallets per UTC day across REST and MCP. Repeat lookups use requests but no extra wallet slots. Check [Usage](https://developers.coinversa.ai/usage) for your account’s limits.
+
+**Paid Pro** includes 600 requests per minute and 1,000,000 per month with no daily cap. Individual routes can have lower limits.
 
 See [pricing](/pricing) for what each tier unlocks.
 
 <Note>
-**Access is checked per key; request usage is shared by account.** Additional keys do not multiply your REST RPM or daily/monthly allowance. A key serves the tier it was provisioned at, capped by your account's active entitlement — a Free key calling alongside an unused Pro key on the same account still has Free endpoint access and daily/monthly caps. See [how tier resolution works](/api-reference/tiers#how-tier-resolution-works).
+**Access is checked per key; request usage is shared by account.** Additional keys do not multiply your REST RPM or daily/monthly allowance. A key serves the tier it was provisioned at, capped by your account's active entitlement — a Free key calling alongside an unused Pro key on the same account keeps Free endpoint access and its daily cap. Account-wide monthly limits on paid Pro and capped Enterprise plans also apply to lower-tier keys. See [how tier resolution works](/api-reference/tiers#how-tier-resolution-works).
 </Note>
 
 ## Rate-limit headers
 
-Authenticated responses include these, 429s included:
+The API reports limits as it checks them. A request refused at an earlier check may omit later quota headers. Daily request quotas reset at midnight UTC. Use `X-RateLimit-Monthly-Reset` for the exact reset time of your current monthly allowance, including on annual plans.
 
 | Header | Meaning |
 |--------|---------|
@@ -60,7 +64,9 @@ Authenticated responses include these, 429s included:
 
 ## Error responses
 
-All errors are JSON **problem details**: `title`, `status`, a human-readable `detail`, a machine-matchable `code` (retained for compatibility) and, when available, a more specific `reason` (`missing_api_key`, `invalid_api_key`, `insufficient_tier`, `invalid_parameters` or `account_suspended`). Match on `reason` when present, else `code` — the `detail` wording can change. There is no 401 in this API: every auth failure is a `403`.
+REST errors use JSON **problem details** with `title`, `status`, a human-readable `detail`, a machine-readable `code` and sometimes a more specific `reason`. Match on `reason` when present and fall back to `code`. The wording of `detail` can change.
+
+Missing or invalid credentials, insufficient access and account suspensions return `403`. Invalid parameters can return `422` with `reason` set to `invalid_parameters`. The examples below also cover trial limits and temporary service failures.
 
 <AccordionGroup>
   <Accordion title="403 Forbidden — missing key (code TIER_GATE)">
@@ -73,7 +79,7 @@ All errors are JSON **problem details**: `title`, `status`, a human-readable `de
       "reason": "missing_api_key",
       "current_tier": "none",
       "required_tier": "free",
-      "upgrade_url": "https://coinversa.ai/developers#pricing"
+      "upgrade_url": "https://developers.coinversa.ai/billing"
     }
     ```
     Action: include the `X-API-Key` header. `required_tier` names the minimum tier for the endpoint — even `free` endpoints need a key. A key that is recognized but inactive gets this same `Api key needed` body with `reason` `invalid_api_key`.
@@ -102,7 +108,7 @@ All errors are JSON **problem details**: `title`, `status`, a human-readable `de
       "reason": "insufficient_tier",
       "current_tier": "starter",
       "required_tier": "pro",
-      "upgrade_url": "https://coinversa.ai/developers#pricing"
+      "upgrade_url": "https://developers.coinversa.ai/?next=keys&plan=pro"
     }
     ```
     `required_tier` is one of `starter`, `agent`, `pro` or `enterprise` — tiers rank `free` < `starter` < `agent` < `pro` < `enterprise`.
@@ -135,6 +141,17 @@ All errors are JSON **problem details**: `title`, `status`, a human-readable `de
     Action: wait the number of seconds in `Retry-After` (or until `X-RateLimit-Reset`), or upgrade for higher RPM.
   </Accordion>
 
+  <Accordion title="429 Too Many Requests — Pro trial limits">
+    The Pro trial has two additional account limits. Both responses include `upgrade_url` and a `Retry-After` header in seconds.
+
+    | Code | Reason | What to do |
+    |---|---|---|
+    | `RATE_LIMITED` | `trial_minute_cap` | Wait for `Retry-After` before retrying. The trial allows 300 requests per rolling minute across all keys. |
+    | `WALLET_CAP` | `trial_wallet_cap` | You can still query wallets already seen today. To look up new wallets, wait until midnight UTC or choose a paid plan. |
+
+    If a batch would exceed the daily wallet cap, the API rejects the whole batch. None of its new wallets use a slot.
+  </Accordion>
+
   <Accordion title="429 Too Many Requests — daily or monthly cap (code RATE_LIMITED)">
     ```json
     {
@@ -144,11 +161,15 @@ All errors are JSON **problem details**: `title`, `status`, a human-readable `de
       "code": "RATE_LIMITED"
     }
     ```
-    Action: the daily window resets at 00:00 UTC; the monthly bucket at your billing period boundary. `Retry-After` gives the seconds to wait, and `X-RateLimit-Daily-Reset` / `X-RateLimit-Monthly-Reset` give the reset times. Or upgrade.
+    The daily window resets at 00:00 UTC. Monthly quotas follow the account’s billing cycle. `Retry-After` gives the seconds to wait, and `X-RateLimit-Daily-Reset` / `X-RateLimit-Monthly-Reset` give the reset times. Or upgrade.
   </Accordion>
 
   <Accordion title="502 Bad Gateway (code BAD_GATEWAY)">
     The upstream Hyperliquid endpoint timed out or returned an error. Retry with backoff. (The MCP server retries timeouts and short-lived 429s, not 502s.)
+  </Accordion>
+
+  <Accordion title="503 Service Unavailable (code SERVICE_UNAVAILABLE)">
+    If the API temporarily cannot verify your plan or usage, retry the request with exponential backoff and jitter. Keep your existing key. If the problem persists, check [service status](/status).
   </Accordion>
 </AccordionGroup>
 
