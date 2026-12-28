@@ -10,7 +10,7 @@ The MCP is the **agent interface** — a curated set of tools wrapping the REST 
 **Hosted MCP endpoint:** `https://mcp.coinversa.ai/mcp`
 **Source:** [github.com/Coinversaa/mcp-server](https://github.com/Coinversaa/mcp-server)
 
-The hosted endpoint uses **OAuth**: paste the URL into your client and it opens a Coinversa authorization page in your browser. Sign in — or create an account right there — and connect a key in one click: existing accounts **pick any of their keys from a list** (no need to have the value saved), new accounts get a key created automatically. **New accounts get 14 days of Pro, no credit card.** No headers, no config beyond the URL.
+The hosted endpoint uses **OAuth**. Paste the URL into your client to open the Coinversa authorization page in your browser. Sign in, select a key or choose **Create and connect**, then click **Authorize**. You can select an existing key without pasting its value. **New accounts get 14 days of Pro, no credit card.** No headers or additional configuration are required.
 
 <Note>
 Prefer pasting? The authorization page also accepts a saved `cvsa_` key directly. The two paths differ in what the server holds: connecting with a code hands over a single-use, 2-minute reference and the server stores **only that reference, never the key**, while a pasted `cvsa_` key is held by the server for the life of the grant. Keys stay revocable any time from the [developer portal](https://developers.coinversa.ai/keys) — revoking a key instantly disconnects every agent that authorized with it.
@@ -27,7 +27,7 @@ No local install. Coinversa is listed in Claude's connector directory; adding it
     Search for **Coinversa** in Claude's connectors directory and connect it.
   </Step>
   <Step title="Authorize">
-    Claude opens the Coinversa authorization page. Sign in and pick a key — or sign up and one is created for you — then click **Authorize**.
+    Claude opens the Coinversa authorization page. Sign in, select a key or choose **Create and connect**, then click **Authorize**.
   </Step>
 </Steps>
 
@@ -44,7 +44,7 @@ No local install. Coinversa is listed in Claude's connector directory; adding it
     Leave the auth fields empty — Claude discovers the OAuth flow automatically.
   </Step>
   <Step title="Authorize">
-    Claude opens the Coinversa authorization page. Sign in and pick a key — or sign up and one is created for you — then click **Authorize**.
+    Claude opens the Coinversa authorization page. Sign in, select a key or choose **Create and connect**, then click **Authorize**.
   </Step>
   <Step title="Verify">
     Open a new chat and ask: *"What's the global trading stats from Coinversa Pulse?"* — Claude should call `pulse_global_stats`.
