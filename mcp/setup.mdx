@@ -10,7 +10,14 @@ The MCP is the **agent interface** — a curated set of tools wrapping the REST 
 **Hosted MCP endpoint:** `https://mcp.coinversa.ai/mcp`
 **Source:** [github.com/Coinversaa/mcp-server](https://github.com/Coinversaa/mcp-server)
 
-The hosted endpoint uses **OAuth**. Paste the URL into your client to open the Coinversa authorization page in your browser. Sign in, select a key or choose **Create and connect**, then click **Authorize**. You can select an existing key without pasting its value. **New accounts get 14 days of Pro, no credit card.** No headers or additional configuration are required.
+The hosted endpoint uses **OAuth**. Paste the URL into your client to open the Coinversa authorization page in your browser. Sign in with Coinversa.
+
+- **New account** — Coinversa creates your first API key automatically when you sign up in the connection window.
+- **Returning account** — Select an existing key without pasting its value. If you have no active keys, choose **Create and connect**.
+
+Click **Authorize** to give your client access. Creating a key alone does not grant access.
+
+**New accounts get 14 days of Pro, no credit card.** No headers or additional configuration are required.
 
 <Note>
 Prefer pasting? The authorization page also accepts a saved `cvsa_` key directly. The two paths differ in what the server holds: connecting with a code hands over a single-use, 2-minute reference and the server stores **only that reference, never the key**, while a pasted `cvsa_` key is held by the server for the life of the grant. Keys stay revocable any time from the [developer portal](https://developers.coinversa.ai/keys) — revoking a key instantly disconnects every agent that authorized with it.
@@ -27,7 +34,7 @@ No local install. Coinversa is listed in Claude's connector directory; adding it
     Search for **Coinversa** in Claude's connectors directory and connect it.
   </Step>
   <Step title="Authorize">
-    Claude opens the Coinversa authorization page. Sign in, select a key or choose **Create and connect**, then click **Authorize**.
+    Claude opens the Coinversa authorization page. Sign in with Coinversa. New accounts get a key automatically. If prompted, select your key or choose **Create and connect**. Click **Authorize**.
   </Step>
 </Steps>
 
@@ -44,7 +51,7 @@ No local install. Coinversa is listed in Claude's connector directory; adding it
     Leave the auth fields empty — Claude discovers the OAuth flow automatically.
   </Step>
   <Step title="Authorize">
-    Claude opens the Coinversa authorization page. Sign in, select a key or choose **Create and connect**, then click **Authorize**.
+    Claude opens the Coinversa authorization page. Sign in with Coinversa. New accounts get a key automatically. If prompted, select your key or choose **Create and connect**. Click **Authorize**.
   </Step>
   <Step title="Verify">
     Open a new chat and ask: *"What's the global trading stats from Coinversa Pulse?"* — Claude should call `pulse_global_stats`.
@@ -83,7 +90,7 @@ Claude Desktop can also read MCP servers from a local JSON config. This path run
   </Step>
 
   <Step title="Restart and authorize">
-    Fully quit (`Cmd+Q` / right-click → quit), then reopen. On first connection `mcp-remote` opens the Coinversa authorization page in your browser — sign in and click **Authorize**. Look for the Coinversa tool icon in the chat input.
+    Fully quit (`Cmd+Q` / right-click → quit), then reopen. On first connection `mcp-remote` opens the Coinversa authorization page in your browser — sign in, select or create a key if prompted, then click **Authorize**. Look for the Coinversa tool icon in the chat input.
   </Step>
 </Steps>
 
@@ -123,7 +130,7 @@ Use Perplexity's Custom Connectors.
     No headers needed.
   </Step>
   <Step title="Authorize">
-    Perplexity opens the Coinversa authorization page — sign in (or create a free account; every new account gets 14 days of Pro) and click **Authorize**.
+    Perplexity opens the Coinversa authorization page — sign in, select or create a key if prompted, then click **Authorize**.
   </Step>
 </Steps>
 
